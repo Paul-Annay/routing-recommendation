@@ -6,6 +6,8 @@ dependencies = [
     "django>=6.1,<6.2",
     "djangorestframework>=3.18,<3.19",
     "httpx>=0.29,<0.30",
+    "tzdata>=2026.6",
+    "tzfpy>=2.2.0",
 ]
 
 [dependency-groups]

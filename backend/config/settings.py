@@ -40,6 +40,17 @@ REST_FRAMEWORK = {
     "UNAUTHENTICATED_USER": None,
 }
 
+TOMTOM_API_KEY = os.environ.get("TOMTOM_API_KEY", "").strip()
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    # httpx logs full URLs at INFO, and TomTom's URLs contain the key.
+    "loggers": {"httpx": {"level": "WARNING"}, "httpcore": {"level": "WARNING"}},
+}
+
 TIME_ZONE = "UTC"
 USE_TZ = True
 USE_I18N = False
