@@ -1,0 +1,16 @@
+# Weather-aware truck routing
+
+React + Django take-home assessment. The brief's priority is correctness and clarity over extra features.
+
+- `backend/`: Django REST Framework API. Follow the `django-api` skill in `.claude/skills/`.
+- `frontend/`: React, TypeScript, Vite, Material UI 9, MapLibre 6.
+
+## Checks before every commit
+- `backend/`: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
+- `frontend/`: `npm run lint`, `npm run build`
+
+## Rules
+- Record every assumption about the brief in `README.md`.
+- No secrets in the repo. Keys come from `.env`, which is ignored.
+- Keep frontend logic out of components: calculations go in plain, tested functions.
+- Slider movement must not trigger network requests or full React re-renders.

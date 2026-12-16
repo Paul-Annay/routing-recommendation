@@ -1,0 +1,26 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Third-party agent skills are installed locally; only our own is committed
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/django-api/
+
+# Local tools
+.vercel/
+.DS_Store
