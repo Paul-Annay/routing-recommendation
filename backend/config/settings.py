@@ -30,7 +30,10 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {}
 
 CACHES = {
-    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "OPTIONS": {"MAX_ENTRIES": 5_000},
+    },
 }
 
 REST_FRAMEWORK = {
