@@ -10,6 +10,7 @@ React + Django take-home assessment. The brief's priority is correctness and cla
 - `frontend/`: `npm run lint`, `npm run build`
 
 ## Rules
+- One piece of logic per commit. Setup and scaffolding get their own commits.
 - Record every assumption about the brief in `README.md`.
 - No secrets in the repo. Keys come from `.env`, which is ignored.
 - Keep frontend logic out of components: calculations go in plain, tested functions.
