@@ -2,16 +2,17 @@
 
 Helps a truck driver pick the safest of three routes, using the forecast at the hour the truck reaches each point, the load weight and the drive time.
 
-**Status:** in progress. The risk and ranking rules are done and tested. The API and the map UI come next.
+**Status:** in progress. The API works end to end and is tested. The map UI comes next.
 
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/) and Node 22 or newer.
 
 ```sh
+cp .env.example .env
 cd backend
 uv sync
-uv run pytest
+uv run --env-file ../.env python manage.py runserver
 ```
 
 ```sh
@@ -19,6 +20,19 @@ cd frontend
 npm install
 npm run dev
 ```
+
+It works without any keys. Add a free [TomTom](https://developer.tomtom.com) key to `.env` as `TOMTOM_API_KEY` for trips over about 930 miles and more reliable alternatives.
+
+Run the tests with `uv run pytest` in `backend`. They need no network or keys.
+
+## API
+
+| Request | Returns |
+|---|---|
+| `GET /api/places?q=denver` | Up to 6 matching US places |
+| `GET /api/trip-plan?origin=39.7392,-104.9903&destination=40.7608,-111.8910&departure=2026-12-18T06:00&load_lb=42000&interval_miles=25` | Three routes with checkpoints, weather, risk and the recommendation, plus hourly weather for the 48-hour slider |
+
+`departure` is local time at the origin. Errors always look like `{"error": {"code", "message", "fields"}}`.
 
 ## How a route is chosen
 
@@ -36,7 +50,25 @@ npm run dev
 | Gaps between bands, such as 34.5 mph | Each band runs up to the start of the next, so 34.5 mph is Moderate. |
 | Where No Travel fits in the ranking | It comes first. A route with any No Travel miles is never recommended. If all three have some, the app says not to depart and shows the least bad. |
 | How to score average risk | Low 0, Moderate 1, High 2, Severe 3, No Travel 4, weighted by miles. |
+| Sustained wind or gusts | Sustained wind sets the level. Gusts are shown beside it. |
+| Who picks the 10, 25 or 50 mile interval | The driver. The default is 25. |
+| Time zones | Departure is local time at the origin. Each arrival is local time at that checkpoint. |
+| What the slider's hour 0 means | Departure, so the weather matches the trip. |
+| Whether load affects the route itself | Yes. Routing uses a 35,000 lb empty truck plus the load, up to the 80,000 lb legal limit. |
+| Truck speed | At most 65 mph, driving without stops. Rest breaks aren't added to arrival times. |
+| How far ahead a trip can start | 11 days, so the whole trip stays inside the 16-day forecast. |
+| Where trips can go | The 48 connected US states. |
 | Limits for load weight | Cargo only, 0-48,000 lb, based on the 80,000 lb US gross limit. Overweight permits are out of scope. |
+
+## Outside services
+
+| Service | Used for | Limits handled |
+|---|---|---|
+| TomTom | Truck routes | Valhalla takes over if it fails, and fills in when it finds fewer than three |
+| Valhalla (FOSSGIS) | Backup truck routes | Trips up to about 930 miles |
+| Open-Meteo | Hourly forecasts | Counts each location as a call, 600 a minute. One request covers all checkpoints, readings are cached for 30 minutes, and a trip can use at most 500 locations |
+| Photon | Address search | Searches are cached for a day |
+| OpenFreeMap | Base map | None |
 
 ## Use of AI
 
