@@ -56,8 +56,8 @@ class Ranking:
     recommended: RouteSummary | None
     """None when every route has No Travel miles."""
 
-    decided_by: Criterion | None
-    """The first rule that separates the top two. None for one route or an exact tie."""
+    lost_on: dict[str, Criterion | None]
+    """For each other route, the first rule where the top one beats it. None is an exact tie."""
 
 
 def summarize_route(
@@ -93,11 +93,11 @@ def rank_routes(routes: Sequence[RouteSummary]) -> Ranking:
     return Ranking(
         routes=ordered,
         recommended=None if best.is_blocked else best,
-        decided_by=first_difference(best, ordered[1]) if len(ordered) > 1 else None,
+        lost_on={route.route_id: _first_difference(best, route) for route in ordered[1:]},
     )
 
 
-def first_difference(a: RouteSummary, b: RouteSummary) -> Criterion | None:
+def _first_difference(a: RouteSummary, b: RouteSummary) -> Criterion | None:
     return next((c for c in Criterion if a.value(c) != b.value(c)), None)
 
 

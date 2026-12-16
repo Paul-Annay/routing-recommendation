@@ -52,7 +52,18 @@ def test_each_rule_outranks_everything_below_it(better, worse, criterion):
         ranking = rank_routes(order)
         assert ranking.recommended is better
         assert ranking.routes == (better, worse)
-        assert ranking.decided_by is criterion
+        assert ranking.lost_on == {"b": criterion}
+
+
+def test_each_route_is_explained_against_the_winner():
+    winner = route("winner", minutes=500)
+    windy_but_fastest = route("windy", severe=50, minutes=300)
+    calm_but_slower = route("slow", minutes=600)
+
+    assert rank_routes([windy_but_fastest, calm_but_slower, winner]).lost_on == {
+        "windy": Criterion.SEVERE_MILES,
+        "slow": Criterion.DRIVE_TIME,
+    }
 
 
 def test_a_safe_route_wins_even_at_twice_the_time():
@@ -78,14 +89,14 @@ def test_an_exact_tie_keeps_the_routing_providers_order():
     first, second = route("first"), route("second")
     ranking = rank_routes([first, second])
     assert ranking.recommended is first
-    assert ranking.decided_by is None
+    assert ranking.lost_on == {"second": None}
 
 
 def test_a_single_route_is_recommended_without_a_comparison():
     only = route("only")
     ranking = rank_routes([only])
     assert ranking.recommended is only
-    assert ranking.decided_by is None
+    assert ranking.lost_on == {}
 
 
 def test_no_routes_is_an_error():
