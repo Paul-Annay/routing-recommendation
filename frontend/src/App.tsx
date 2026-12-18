@@ -1,9 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
-import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import LinearProgress from '@mui/material/LinearProgress'
 import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import { ApiError, type TripRequest } from './api/client'
 import { useTripPlan } from './api/queries'
 import css from './App.module.css'
@@ -15,7 +12,7 @@ import { zoneName } from './trip/zones'
 import { SentenceForm } from './ui/form/SentenceForm'
 import { HeatLayerPicker, RiskLegend } from './ui/MapOverlay'
 import { TimeSlider } from './ui/TimeSlider'
-import { TripSummary } from './ui/TripSummary'
+import { VerdictColumn } from './ui/verdict/VerdictColumn'
 
 /** Opens on a real trip so the first screen is never an empty form. */
 function firstTrip(): TripRequest {
@@ -63,24 +60,7 @@ export default function App() {
         />
       </header>
       <aside className={css.column} aria-live="polite">
-        <Box sx={{ height: '100%', overflowY: 'auto', p: 3 }}>
-          <Stack spacing={1.5}>
-            {isFetching && (
-              <Box>
-                <Typography variant="body2" sx={{ mb: 1 }}>
-                  Finding truck routes and checking the weather. Long trips take up to 10 seconds.
-                </Typography>
-                <LinearProgress />
-              </Box>
-            )}
-            {error && !isFetching && <Alert severity="error">{error.message}</Alert>}
-            {plan && selectedRouteId && (
-              <Box sx={{ opacity: isFetching ? 0.5 : 1 }}>
-                <TripSummary plan={plan} selectedRouteId={selectedRouteId} onSelectRoute={setChosenRouteId} />
-              </Box>
-            )}
-          </Stack>
-        </Box>
+        <VerdictColumn plan={plan} loading={isFetching} error={error} onOpenRoute={setChosenRouteId} />
       </aside>
       <section className={css.map} aria-label="Map">
         <TripMap plan={plan} heatLayer={heatLayer} selectedRouteId={selectedRouteId} controllerRef={controllerRef} />

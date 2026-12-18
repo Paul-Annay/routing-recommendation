@@ -46,7 +46,7 @@ export function SentenceForm({ initial, loading, serverErrors, originZone, onSub
   return (
     <form className={css.form} onSubmit={submit} noValidate aria-label="Trip">
       <span className={css.brand}>Field Atlas</span>
-      <p className={css.sentence}>
+      <div className={css.sentence}>
         {'Haul '}
         <LoadField value={load} onChange={(next) => (setLoad(next), edited('load_lb'))} error={shown.load_lb} />{' '}
         <span className="fa-unit">lb</span>
@@ -66,7 +66,7 @@ export function SentenceForm({ initial, loading, serverErrors, originZone, onSub
           zone={zone}
           error={shown.departure}
         />
-      </p>
+      </div>
       <div className={css.right}>
         <span className="fa-label">
           Check every
