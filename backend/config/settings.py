@@ -12,7 +12,19 @@ if not SECRET_KEY:
         raise ImproperlyConfigured("Set DJANGO_SECRET_KEY, or DJANGO_DEBUG=true for local work.")
     SECRET_KEY = "local-development-only"
 
-ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if h]
+_VERCEL_HOSTS = ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL")
+"""Vercel sets these to the deployment's own addresses, so its hosts don't need listing by hand."""
+ALLOWED_HOSTS = [
+    host
+    for host in [
+        *os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(","),
+        *(os.environ.get(name, "") for name in _VERCEL_HOSTS),
+    ]
+    if host
+]
+
+# Vercel ends HTTPS before Django and says so in this header.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 INSTALLED_APPS = [
     "rest_framework",
