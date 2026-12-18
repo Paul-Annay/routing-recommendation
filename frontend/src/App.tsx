@@ -86,6 +86,9 @@ export default function App() {
             </Box>
           )}
         </Stack>
+        <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 3 }}>
+          Version {__APP_VERSION__}
+        </Typography>
       </Box>
       <Box sx={{ order: { xs: 1, md: 2 }, position: 'relative', minHeight: 0 }}>
         <TripMap plan={plan} heatLayer={heatLayer} selectedRouteId={selectedRouteId} controllerRef={controllerRef} />
