@@ -1,8 +1,8 @@
-import type { Checkpoint, PlannedRoute } from './types'
+import type { Checkpoint, PlannedRoute, RiskLevelName } from './types'
 
 export const DEPARTURE = '2026-12-19T06:00:00-07:00'
 
-export function checkpoint(mile: number, arrival: string, level = 'low' as const): Checkpoint {
+export function checkpoint(mile: number, arrival: string, level: RiskLevelName = 'low'): Checkpoint {
   return {
     mile,
     position: [0, 0],
