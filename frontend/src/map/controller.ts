@@ -1,15 +1,16 @@
-import { Map as MapLibreMap, type ExpressionSpecification, type GeoJSONSource, type MapLayerMouseEvent } from 'maplibre-gl'
-import { color, motion, prefersReducedMotion, riskColorExpression } from '../../design/tokens/tokens'
+import { Map as MapLibreMap, type ExpressionSpecification, type GeoJSONSource, type MapLayerMouseEvent, type SymbolLayerSpecification } from 'maplibre-gl'
+import { color, light, motion, prefersReducedMotion, riskColorExpression } from '../../design/tokens/tokens'
 import { RISK_COLOR } from '../trip/explain'
 import { heatmapWeight, heatPoints, type HeatmapLayer } from '../trip/heatmap'
 import { buildTrack, type Track } from '../trip/track'
 import type { TripPlan } from '../trip/types'
 import { atlasStyle, BASEMAP_URL } from './basemap'
+import { blockCells, blockColor, blockFilter, blockHeight } from './blocks'
 import { checkpointPoints, endPoints, planBounds, routeLines, truckPoints } from './features'
+import { headlightsIcon, ICON_PIXEL_RATIO, truckIcon } from './icons'
 import { casingGradient, riskGradient, riskStops } from './routeStyle'
 
 const CONTINENTAL_US: [number, number, number, number] = [-125, 24, -66, 50]
-const FONT = ['Noto Sans Bold']
 /** The column and dock sit outside the map; the padding clears the layer switch, controls and legend. */
 const FIT_PADDING = { left: 32, right: 72, top: 72, bottom: 104 }
 const EMPTY = { type: 'FeatureCollection' as const, features: [] }
@@ -40,6 +41,8 @@ export class TripMapController {
   private heatLayer: HeatmapLayer = 'risk'
   private selectedRouteId = ''
   private hoveredFid: number | null = null
+  /** The whole hour the block filter was last set for; the filter only changes when it does. */
+  private blockHour = -1
   /** Called when the pointer moves onto a checkpoint, or off every checkpoint (null). */
   onCheckpointHover: (hover: CheckpointHover | null) => void = () => {}
 
@@ -49,6 +52,8 @@ export class TripMapController {
       style: BASEMAP_URL,
       transformStyle: (_previous, next) => atlasStyle(next),
       bounds: CONTINENTAL_US,
+      // The arrow keys move the playhead, not the map.
+      keyboard: false,
       attributionControl: { customAttribution: `Routes © TomTom · Weather © Open-Meteo · Build ${__APP_VERSION__}` },
     })
     this.ready = new Promise((resolve) => this.map.once('load', () => resolve()))
@@ -66,6 +71,8 @@ export class TripMapController {
     this.source('checkpoints').setData(checkpointPoints(plan))
     this.source('ends').setData(endPoints(plan))
     this.source('heat').setData(heatPoints(plan.forecast, this.heatLayer))
+    this.source('blocks').setData(blockCells(plan.forecast, plan.interval_miles))
+    this.blockHour = -1
     this.applySelection()
     this.applyHour()
     this.fit()
@@ -97,6 +104,13 @@ export class TripMapController {
     this.heatLayer = layer
     await this.ready
     if (this.plan) this.source('heat').setData(heatPoints(this.plan.forecast, layer))
+    this.applyLayerVisibility()
+  }
+
+  /** Headlights come on while the playhead is at night at the origin. */
+  async setNight(night: boolean): Promise<void> {
+    await this.ready
+    this.map.setLayoutProperty('headlights', 'visibility', night ? 'visible' : 'none')
   }
 
   async selectRoute(routeId: string): Promise<void> {
@@ -129,12 +143,26 @@ export class TripMapController {
     this.map.setPaintProperty('checkpoints', 'circle-stroke-width', ['case', onSelected, 2, 1.2])
     this.map.setPaintProperty('checkpoints', 'circle-stroke-opacity', ['case', onSelected, 1, 0.6])
     this.map.setLayoutProperty('checkpoints', 'circle-sort-key', ['case', onSelected, 1, 0])
-    this.map.setPaintProperty('trucks', 'circle-color', ['case', onSelected, color.accent, color.ink3])
+    this.map.setPaintProperty('trucks', 'icon-color', ['case', onSelected, color.accent, color.ink2])
   }
 
   private applyHour(): void {
     this.source('trucks').setData(truckPoints(this.tracks, this.hour))
     this.map.setPaintProperty('heat', 'heatmap-weight', heatmapWeight(this.hour))
+    this.map.setPaintProperty('blocks', 'fill-extrusion-height', blockHeight(this.hour))
+    this.map.setPaintProperty('blocks', 'fill-extrusion-color', blockColor(this.hour))
+    const whole = Math.floor(this.hour)
+    if (whole !== this.blockHour) {
+      this.blockHour = whole
+      this.map.setFilter('blocks', blockFilter(this.hour))
+    }
+  }
+
+  /** Risk is drawn as 3D blocks; wind, rain and snow as a heatmap. */
+  private applyLayerVisibility(): void {
+    const risk = this.heatLayer === 'risk'
+    this.map.setLayoutProperty('blocks', 'visibility', risk ? 'visible' : 'none')
+    this.map.setLayoutProperty('heat', 'visibility', risk ? 'none' : 'visible')
   }
 
   private source(id: string): GeoJSONSource {
@@ -142,7 +170,7 @@ export class TripMapController {
   }
 
   private addLayers(): void {
-    for (const id of ['heat', 'routes', 'checkpoints', 'ends', 'trucks']) {
+    for (const id of ['blocks', 'heat', 'routes', 'checkpoints', 'ends', 'trucks']) {
       // Checkpoints keep their own ids, so one can be marked hovered with feature state.
       this.map.addSource(id, { type: 'geojson', data: EMPTY, ...(id === 'checkpoints' && { promoteId: 'fid' }) })
     }
@@ -150,6 +178,25 @@ export class TripMapController {
     this.map.addSource('selected', { type: 'geojson', data: EMPTY, lineMetrics: true })
     // Weather and routes go under the place names, so the names stay readable.
     const labels = this.map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id
+    this.map.setLight({ anchor: light.anchor, position: [...light.position], color: light.color, intensity: light.intensity })
+    this.map.addImage('truck', truckIcon(), { sdf: true, pixelRatio: ICON_PIXEL_RATIO })
+    this.map.addImage('headlights', headlightsIcon(), { pixelRatio: ICON_PIXEL_RATIO })
+
+    this.map.addLayer(
+      {
+        id: 'blocks',
+        type: 'fill-extrusion',
+        source: 'blocks',
+        filter: blockFilter(0),
+        paint: {
+          'fill-extrusion-color': blockColor(0),
+          'fill-extrusion-height': blockHeight(0),
+          'fill-extrusion-height-transition': { duration: 0 },
+          'fill-extrusion-opacity': 0.9,
+        },
+      },
+      labels,
+    )
 
     this.map.addLayer(
       {
@@ -217,32 +264,34 @@ export class TripMapController {
         'circle-stroke-width': ['match', ['get', 'end'], 'origin', 0, 2.5],
       },
     })
+    const turned: SymbolLayerSpecification['layout'] = {
+      'icon-rotate': ['get', 'heading'],
+      'icon-rotation-alignment': 'map',
+      'icon-pitch-alignment': 'map',
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+    }
     this.map.addLayer({
-      id: 'trucks',
-      type: 'circle',
-      source: 'trucks',
-      paint: {
-        'circle-color': color.ink3,
-        'circle-radius': 11,
-        'circle-stroke-color': color.panel,
-        'circle-stroke-width': 2,
-        'circle-opacity': ['case', ['get', 'arrived'], 0.55, 1],
-      },
-    })
-    this.map.addLayer({
-      id: 'truck-numbers',
+      id: 'headlights',
       type: 'symbol',
       source: 'trucks',
-      layout: {
-        'text-field': ['to-string', ['get', 'number']],
-        'text-font': FONT,
-        'text-size': 12,
-        'text-allow-overlap': true,
-        'text-ignore-placement': true,
+      filter: ['!', ['get', 'arrived']],
+      layout: { ...turned, 'icon-image': 'headlights', 'icon-anchor': 'bottom', 'icon-offset': [0, -12], visibility: 'none' },
+    })
+    this.map.addLayer({
+      id: 'trucks',
+      type: 'symbol',
+      source: 'trucks',
+      layout: { ...turned, 'icon-image': 'truck' },
+      paint: {
+        'icon-color': color.ink2,
+        'icon-halo-color': color.panel,
+        'icon-halo-width': 1.5,
+        'icon-opacity': ['case', ['get', 'arrived'], 0.55, 1],
       },
-      paint: { 'text-color': color.onAccent },
     })
     this.applySelection()
+    this.applyLayerVisibility()
 
     this.map.on('mousemove', 'checkpoints', (event) => this.hoverCheckpoint(event))
     this.map.on('mouseleave', 'checkpoints', () => this.hoverCheckpoint(null))

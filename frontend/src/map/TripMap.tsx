@@ -5,6 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import type { HeatmapLayer } from '../trip/heatmap'
 import type { TripPlan } from '../trip/types'
 import { useAtlas } from '../state/atlas'
+import { isNight, nightBands } from '../trip/timeline'
 import { CheckpointTip } from '../ui/map/CheckpointTip'
 import { TripMapController, type CheckpointHover } from './controller'
 
@@ -21,6 +22,7 @@ interface TripMapProps {
 
 export function TripMap({ plan, heatLayer, selectedRouteId, controllerRef }: TripMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const nightRef = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<CheckpointHover | null>(null)
 
   useEffect(() => {
@@ -42,6 +44,19 @@ export function TripMap({ plan, heatLayer, selectedRouteId, controllerRef }: Tri
     if (!plan) return
     useAtlas.getState().reset()
     void controllerRef.current?.showPlan(plan)
+
+    // Night at the origin dims the map and turns the trucks' headlights on.
+    const nights = nightBands(plan.departure, plan.routes[0]?.path[0] ?? [0, 0])
+    let wasNight: boolean | null = null
+    const follow = (hour: number) => {
+      const night = isNight(nights, hour)
+      if (night === wasNight) return
+      wasNight = night
+      nightRef.current!.style.opacity = night ? '0.1' : '0'
+      void controllerRef.current?.setNight(night)
+    }
+    follow(useAtlas.getState().hour)
+    return useAtlas.subscribe((state) => follow(state.hour))
   }, [plan, controllerRef])
 
   useEffect(() => {
@@ -55,7 +70,18 @@ export function TripMap({ plan, heatLayer, selectedRouteId, controllerRef }: Tri
   return (
     <>
       <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
+      <div ref={nightRef} style={NIGHT_STYLE} aria-hidden />
       {plan && hover && <CheckpointTip plan={plan} hover={hover} />}
     </>
   )
 }
+
+const NIGHT_STYLE = {
+  position: 'absolute',
+  inset: 0,
+  zIndex: 1,
+  background: 'var(--fa-night)',
+  opacity: 0,
+  pointerEvents: 'none',
+  transition: 'opacity 400ms var(--fa-ease-in-out)',
+} as const

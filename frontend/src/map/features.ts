@@ -75,7 +75,7 @@ export function truckPoints(tracks: Track[], hour: number): FeatureCollection<Po
       return {
         type: 'Feature',
         geometry: { type: 'Point', coordinates: truck.position },
-        properties: { routeId: track.routeId, number: i + 1, arrived: truck.arrived },
+        properties: { routeId: track.routeId, number: i + 1, arrived: truck.arrived, heading: truck.heading },
       }
     }),
   )
