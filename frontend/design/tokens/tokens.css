@@ -1,0 +1,106 @@
+/* Field Atlas design tokens — weather-aware truck routing
+   Source of truth for color, type, spacing, elevation and motion.
+   Import once at the app root: import "./tokens.css"; */
+
+:root {
+  /* ---------- Base: paper and ink ---------- */
+  --fa-paper: #F3EFE6;        /* page ground, basemap land */
+  --fa-panel: #FBF9F4;        /* verdict column, timeline dock, popovers */
+  --fa-panel-sunk: #EEE9DD;   /* selected rows, highlighted ladder row */
+  --fa-ink: #1B2320;          /* headlines, key numbers      14.0:1 on paper */
+  --fa-ink-2: #47504C;        /* body text                    7.3:1 */
+  --fa-ink-3: #626A66;        /* small labels, axis ticks     4.9:1 */
+  --fa-rule: #D6CFC2;         /* 1px dividers, gridlines (decorative) */
+  --fa-water: #D3DDDF;        /* basemap water */
+  --fa-road: #E3DCCE;         /* basemap roads */
+  --fa-night: #1B2340;        /* night band / map dimming tint */
+
+  /* ---------- Accent: Atlas teal (actions + selection only) ---------- */
+  --fa-accent: #0F4C5C;       /* 8.3:1 on paper; white on it 9.5:1 */
+  --fa-accent-hover: #0A3844;
+  --fa-on-accent: #FFFFFF;
+
+  /* ---------- Risk scale (data only — never decoration) ----------
+     Lightness falls monotonically Low → No Travel (OKLCH L .83 → .27),
+     checked under protan/deutan/tritan simulation and grayscale. */
+  --fa-risk-low: #A8D5BC;         --fa-on-risk-low: #1B2320;
+  --fa-risk-moderate: #E8B23F;    --fa-on-risk-moderate: #1B2320;
+  --fa-risk-high: #D9692B;        --fa-on-risk-high: #1B2320;
+  --fa-risk-severe: #A82B2B;      --fa-on-risk-severe: #FFFFFF;
+  --fa-risk-no-travel: #3B1736;   --fa-on-risk-no-travel: #FFFFFF;
+  --fa-risk-outline: #1B2320;     /* 1px ink outline on chips, strips, bars */
+
+  /* 3D weather block faces (light from the northwest) */
+  --fa-block-moderate-top: #EFC574;  --fa-block-moderate-east: #977B41;
+  --fa-block-high-top: #E79162;      --fa-block-high-east: #8F4E33;
+  --fa-block-severe-top: #C5685B;    --fa-block-severe-east: #72292C;
+  --fa-block-no-travel-top: #6E4F62; --fa-block-no-travel-east: #2C1730;
+
+  /* Status (non-risk) */
+  --fa-error: #A82B2B;        /* form validation text/border */
+  --fa-notice-bg: #F7EBCB;    /* notices banner */
+
+  /* ---------- Typography ---------- */
+  --fa-font-sans: "Overpass", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fa-font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --fa-font-game: "Silkscreen", var(--fa-font-mono); /* game moments only */
+
+  /* size / line-height pairs */
+  --fa-text-display: 700 28px/34px var(--fa-font-sans);   /* verdict headline */
+  --fa-text-title: 600 18px/24px var(--fa-font-sans);     /* section title */
+  --fa-text-form: 400 17px/24px var(--fa-font-sans);      /* sentence form */
+  --fa-text-body: 400 14px/21px var(--fa-font-sans);
+  --fa-text-small: 400 12px/17px var(--fa-font-sans);
+  --fa-text-label: 400 11px/16px var(--fa-font-mono);     /* + uppercase, 0.08em tracking */
+  --fa-text-data: 500 14px/20px var(--fa-font-mono);
+  --fa-text-data-sm: 400 12px/17px var(--fa-font-mono);
+  --fa-text-stat: 600 24px/28px var(--fa-font-mono);
+  --fa-tracking-label: 0.08em;
+
+  /* ---------- Spacing (4px grid) ---------- */
+  --fa-space-1: 4px;  --fa-space-2: 8px;  --fa-space-3: 12px; --fa-space-4: 16px;
+  --fa-space-5: 20px; --fa-space-6: 24px; --fa-space-8: 32px; --fa-space-10: 40px;
+
+  /* ---------- Shape ---------- */
+  --fa-radius-xs: 2px;  /* chips, strips */
+  --fa-radius-sm: 3px;  /* buttons, inputs, rows */
+  --fa-radius-md: 4px;  /* popovers, floating map cards */
+
+  /* ---------- Elevation: soft, ink-tinted ---------- */
+  --fa-shadow-flat: none;
+  --fa-shadow-sm: 0 1px 2px rgba(27,35,32,0.08), 0 1px 1px rgba(27,35,32,0.04);
+  --fa-shadow-md: 0 6px 16px -4px rgba(27,35,32,0.12), 0 2px 4px rgba(27,35,32,0.06);
+  --fa-shadow-lg: 0 18px 40px -10px rgba(27,35,32,0.22), 0 4px 10px rgba(27,35,32,0.08);
+  --fa-shadow-dock: 0 -8px 20px -10px rgba(27,35,32,0.20);
+  --fa-shadow-column: 6px 0 18px -8px rgba(27,35,32,0.18);
+
+  /* ---------- Motion ---------- */
+  --fa-dur-instant: 0ms;    /* playhead drag, focus ring, typing */
+  --fa-dur-fast: 120ms;     /* hover, press, tooltip in */
+  --fa-dur-base: 200ms;     /* chips, toggles, tooltip out, dimming */
+  --fa-dur-slow: 300ms;     /* panels, popovers, slide-ins */
+  --fa-dur-camera: 700ms;   /* map fitBounds / flyTo */
+  --fa-dur-spring: 360ms;   /* game touches only */
+  --fa-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fa-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --fa-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --fa-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --fa-slide-distance: 24px;
+  --fa-stagger: 40ms;
+
+  /* ---------- Layout ---------- */
+  --fa-topbar-h: 64px;
+  --fa-column-w: 380px;
+  --fa-dock-h: 260px;
+  --fa-touch-min: 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fa-dur-slow: 0ms;
+    --fa-dur-camera: 0ms;
+    --fa-dur-spring: 0ms;
+    --fa-slide-distance: 0px;
+    --fa-stagger: 0ms;
+  }
+}
