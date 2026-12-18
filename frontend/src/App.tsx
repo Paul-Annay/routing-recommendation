@@ -11,9 +11,10 @@ import type { TripMapController } from './map/controller'
 import { TripMap } from './map/TripMap'
 import { topRoute } from './trip/explain'
 import type { HeatmapLayer } from './trip/heatmap'
+import { zoneName } from './trip/zones'
+import { SentenceForm } from './ui/form/SentenceForm'
 import { HeatLayerPicker, RiskLegend } from './ui/MapOverlay'
 import { TimeSlider } from './ui/TimeSlider'
-import { TripForm } from './ui/TripForm'
 import { TripSummary } from './ui/TripSummary'
 
 /** Opens on a real trip so the first screen is never an empty form. */
@@ -43,22 +44,27 @@ export default function App() {
     plan && plan.routes.some((route) => route.id === chosenRouteId) ? chosenRouteId! : plan && topRoute(plan).id
   const onHour = useCallback((hour: number) => controllerRef.current?.setHour(hour), [])
   const fieldErrors = error instanceof ApiError ? error.fields : {}
+  const originZone = plan
+    ? { originLabel: trip.origin.label, name: zoneName(plan.departure, plan.routes[0]?.checkpoints[0]?.position) }
+    : null
 
   return (
     <div className={css.app}>
-      <header className={css.top} />
+      <header className={css.top}>
+        <SentenceForm
+          initial={FIRST_TRIP}
+          loading={isFetching}
+          serverErrors={fieldErrors}
+          originZone={originZone}
+          onSubmit={(next) => {
+            setChosenRouteId(null)
+            setTrip(next)
+          }}
+        />
+      </header>
       <aside className={css.column} aria-live="polite">
         <Box sx={{ height: '100%', overflowY: 'auto', p: 3 }}>
-          <TripForm
-            initial={FIRST_TRIP}
-            loading={isFetching}
-            serverErrors={fieldErrors}
-            onSubmit={(next) => {
-              setChosenRouteId(null)
-              setTrip(next)
-            }}
-          />
-          <Stack spacing={1.5} sx={{ mt: 3 }}>
+          <Stack spacing={1.5}>
             {isFetching && (
               <Box>
                 <Typography variant="body2" sx={{ mb: 1 }}>
