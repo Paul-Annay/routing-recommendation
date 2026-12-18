@@ -1,3 +1,4 @@
+import { risk } from '../../design/tokens/tokens'
 import type { Criterion, PlannedRoute, RiskLevelName, TripPlan } from './types'
 
 export const RISK_LEVELS: RiskLevelName[] = ['low', 'moderate', 'high', 'severe', 'no_travel']
@@ -10,13 +11,22 @@ export const RISK_LABEL: Record<RiskLevelName, string> = {
   no_travel: 'No Travel',
 }
 
-/** Placeholder colours until the design arrives. Ordered from Low to No Travel. */
+/** Fill colours from the design tokens. Only weather data uses them. */
 export const RISK_COLOR: Record<RiskLevelName, string> = {
-  low: '#2e7d32',
-  moderate: '#f9a825',
-  high: '#ef6c00',
-  severe: '#c62828',
-  no_travel: '#6a1b9a',
+  low: risk.low.fill,
+  moderate: risk.moderate.fill,
+  high: risk.high.fill,
+  severe: risk.severe.fill,
+  no_travel: risk.no_travel.fill,
+}
+
+/** Text colour on each fill: ink on the light ones, white on Severe and No Travel. */
+export const ON_RISK_COLOR: Record<RiskLevelName, string> = {
+  low: risk.low.on,
+  moderate: risk.moderate.on,
+  high: risk.high.on,
+  severe: risk.severe.on,
+  no_travel: risk.no_travel.on,
 }
 
 export function formatDuration(minutes: number): string {
