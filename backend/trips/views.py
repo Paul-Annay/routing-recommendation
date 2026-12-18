@@ -1,3 +1,4 @@
+import logging
 from dataclasses import asdict
 
 from rest_framework.exceptions import ValidationError
@@ -10,6 +11,8 @@ from trips.serializers import PlaceSearchSerializer, TripRequestSerializer
 from trips.services.errors import TripError
 from trips.services.places import search_places
 from trips.services.trip_planner import plan_trip
+
+logger = logging.getLogger(__name__)
 
 
 class TripPlanView(APIView):
@@ -38,7 +41,11 @@ def handle_error(error: Exception, context: dict) -> Response | None:
     if isinstance(error, ValidationError):
         fields = {name: str(messages[0]) for name, messages in error.detail.items()}
         return _error(400, "invalid_input", "Check the trip details.", fields)
-    return exception_handler(error, context)
+    if (response := exception_handler(error, context)) is not None:
+        return response
+    # Anything else is a bug. Log it, and still answer in the shape the web app reads.
+    logger.exception("Unexpected error", exc_info=error)
+    return _error(500, "server_error", "Something went wrong on our side. Try again.")
 
 
 def _error(status: int, code: str, message: str, fields: dict | None = None) -> Response:

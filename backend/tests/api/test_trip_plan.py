@@ -201,3 +201,15 @@ def test_place_search_needs_three_letters():
     response = APIClient().get("/api/places", {"q": "de"})
     assert response.status_code == 400
     assert response.json()["error"]["fields"]["q"] == "Type at least 3 characters."
+
+
+def test_an_unexpected_failure_still_answers_in_json(monkeypatch):
+    def broken(*args):
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr(trip_planner, "find_routes", broken)
+    response = get_plan()
+
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "server_error"
+    assert "bug" not in response.json()["error"]["message"]
