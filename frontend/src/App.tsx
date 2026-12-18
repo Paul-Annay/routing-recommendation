@@ -32,13 +32,14 @@ const FIRST_TRIP = firstTrip()
 
 export default function App() {
   const [trip, setTrip] = useState<TripRequest>(FIRST_TRIP)
-  const [chosenRouteId, setChosenRouteId] = useState<string | null>(null)
+  /** The route whose checkpoints are open in the column; it is also the route drawn in risk colours. */
+  const [column, setColumn] = useState<{ openRouteId: string | null; wentBack: boolean }>({ openRouteId: null, wentBack: false })
   const [heatLayer, setHeatLayer] = useState<HeatmapLayer>('risk')
   const controllerRef = useRef<TripMapController | null>(null)
   const { data: plan, error, isFetching } = useTripPlan(trip)
 
   const selectedRouteId =
-    plan && plan.routes.some((route) => route.id === chosenRouteId) ? chosenRouteId! : plan && topRoute(plan).id
+    plan && plan.routes.some((route) => route.id === column.openRouteId) ? column.openRouteId! : plan && topRoute(plan).id
   const onHour = useCallback((hour: number) => controllerRef.current?.setHour(hour), [])
   const fieldErrors = error instanceof ApiError ? error.fields : {}
   const originZone = plan
@@ -54,13 +55,21 @@ export default function App() {
           serverErrors={fieldErrors}
           originZone={originZone}
           onSubmit={(next) => {
-            setChosenRouteId(null)
+            setColumn({ openRouteId: null, wentBack: false })
             setTrip(next)
           }}
         />
       </header>
       <aside className={css.column} aria-live="polite">
-        <VerdictColumn plan={plan} loading={isFetching} error={error} onOpenRoute={setChosenRouteId} />
+        <VerdictColumn
+          plan={plan}
+          loading={isFetching}
+          error={error}
+          openRouteId={column.openRouteId}
+          wentBack={column.wentBack}
+          onOpenRoute={(routeId) => setColumn({ openRouteId: routeId, wentBack: false })}
+          onBack={() => setColumn({ openRouteId: null, wentBack: true })}
+        />
       </aside>
       <section className={css.map} aria-label="Map">
         <TripMap plan={plan} heatLayer={heatLayer} selectedRouteId={selectedRouteId} controllerRef={controllerRef} />

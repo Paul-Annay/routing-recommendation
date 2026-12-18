@@ -9,11 +9,11 @@
   overflow-y: auto;
 }
 
-.forward {
+.enterForward {
   animation: in-forward var(--fa-dur-slow) var(--fa-ease-out) both;
 }
 
-.back {
+.enterBack {
   animation: in-back var(--fa-dur-slow) var(--fa-ease-out) both;
 }
 
@@ -191,4 +191,89 @@
 
 .arrival {
   color: var(--fa-ink-2);
+}
+
+/* Route detail */
+.back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fa-space-1);
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 13px/18px var(--fa-font-sans);
+  color: var(--fa-accent);
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+.routeHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fa-space-2);
+}
+
+.routeName {
+  font: 700 22px/28px var(--fa-font-sans);
+  color: var(--fa-ink);
+}
+
+.listHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 14px;
+  border-top: 1px solid var(--fa-rule);
+  font: 600 14px/20px var(--fa-font-sans);
+}
+
+.checkpoints {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checkpoint {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 3px 10px;
+  align-items: center;
+  padding: 9px var(--fa-space-2);
+  border-bottom: 1px solid var(--fa-rule);
+  transition:
+    background var(--fa-dur-fast) var(--fa-ease-out),
+    box-shadow var(--fa-dur-fast) var(--fa-ease-out);
+}
+
+.checkpoint:hover,
+.checkpoint.highlighted {
+  background: #fff;
+  box-shadow:
+    var(--fa-shadow-md),
+    inset 3px 0 0 var(--fa-accent);
+}
+
+.mile {
+  font: 400 13px/18px var(--fa-font-mono);
+}
+
+.when {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font: 400 12px/16px var(--fa-font-mono);
+}
+
+.when > :first-child {
+  color: var(--fa-ink-2);
+}
+
+.checkpoint .why {
+  grid-column: 2 / -1;
+  font-size: 12px;
+  line-height: 17px;
 }
