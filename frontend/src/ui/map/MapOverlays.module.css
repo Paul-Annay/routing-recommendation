@@ -131,7 +131,7 @@
   border-radius: 50%;
   pointer-events: none;
   opacity: 0;
-  animation: pulse 700ms var(--fa-ease-out);
+  animation: pulse 400ms var(--fa-ease-out);
 }
 
 @keyframes pulse {

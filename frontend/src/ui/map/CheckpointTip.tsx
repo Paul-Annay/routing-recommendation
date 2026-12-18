@@ -16,7 +16,21 @@ interface CheckpointTipProps {
   hover: CheckpointHover
 }
 
-/** The forecast at a hovered checkpoint, beside it on the map, with one pulse on the marker. */
+/** One ring growing out of a hovered checkpoint's marker, in its risk colour. */
+export function CheckpointPulse({ plan, at }: { plan: TripPlan; at: CheckpointHover }) {
+  const checkpoint = routeById(plan, at.routeId).checkpoints[at.index]
+  if (!checkpoint) return null
+  return (
+    <span
+      key={`${at.routeId}:${at.index}`}
+      className={css.pulse}
+      style={{ left: at.x, top: at.y, borderColor: RISK_COLOR[checkpoint.risk.level] }}
+      aria-hidden
+    />
+  )
+}
+
+/** The forecast at a checkpoint hovered on the map, in a card beside it. */
 export function CheckpointTip({ plan, hover }: CheckpointTipProps) {
   const route = routeById(plan, hover.routeId)
   const checkpoint = route.checkpoints[hover.index]
@@ -26,7 +40,6 @@ export function CheckpointTip({ plan, hover }: CheckpointTipProps) {
   const key = `${hover.routeId}:${hover.index}`
   return (
     <>
-      <span key={`pulse-${key}`} className={css.pulse} style={{ left: hover.x, top: hover.y, borderColor: RISK_COLOR[checkpoint.risk.level] }} />
       <div
         key={key}
         role="tooltip"

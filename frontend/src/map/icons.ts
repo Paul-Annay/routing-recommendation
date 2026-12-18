@@ -15,15 +15,15 @@ export function truckIcon(): ImageData {
 
 /** Two beams ahead of the truck's nose, in the warm light of the block tops. */
 export function headlightsIcon(): ImageData {
-  return draw(30, 60, (ctx) => {
+  return draw(24, 22, (ctx) => {
     ctx.fillStyle = light.color
     ctx.strokeStyle = color.ink
     ctx.lineWidth = 0.6
-    for (const x of [11, 19]) {
+    for (const x of [9, 15]) {
       ctx.beginPath()
-      ctx.moveTo(x, 30)
-      ctx.lineTo(x - 7, 4)
-      ctx.lineTo(x + 7, 4)
+      ctx.moveTo(x, 22)
+      ctx.lineTo(x - 6, 1)
+      ctx.lineTo(x + 6, 1)
       ctx.closePath()
       ctx.globalAlpha = 0.85
       ctx.fill()

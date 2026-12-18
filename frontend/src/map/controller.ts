@@ -4,9 +4,10 @@ import { RISK_COLOR } from '../trip/explain'
 import { heatmapWeight, heatPoints, type HeatmapLayer } from '../trip/heatmap'
 import { buildTrack, type Track } from '../trip/track'
 import type { TripPlan } from '../trip/types'
+import type { CheckpointRef } from '../state/atlas'
 import { atlasStyle, BASEMAP_URL } from './basemap'
 import { blockCells, blockColor, blockFilter, blockHeight } from './blocks'
-import { checkpointPoints, endPoints, planBounds, routeLines, truckPoints } from './features'
+import { checkpointId, checkpointPoints, endPoints, planBounds, routeLines, truckPoints } from './features'
 import { headlightsIcon, ICON_PIXEL_RATIO, truckIcon } from './icons'
 import { casingGradient, riskGradient, riskStops } from './routeStyle'
 
@@ -40,11 +41,18 @@ export class TripMapController {
   private hour = 0
   private heatLayer: HeatmapLayer = 'risk'
   private selectedRouteId = ''
-  private hoveredFid: number | null = null
+  /** The checkpoint and route under the map pointer. */
+  private pointerFid: number | null = null
+  private pointerRouteId: string | null = null
+  /** The checkpoint drawn hovered, wherever the hover came from. */
+  private markedFid: number | null = null
+  private hoveredRouteId: string | null = null
   /** The whole hour the block filter was last set for; the filter only changes when it does. */
   private blockHour = -1
   /** Called when the pointer moves onto a checkpoint, or off every checkpoint (null). */
   onCheckpointHover: (hover: CheckpointHover | null) => void = () => {}
+  /** Called when the pointer moves onto a route line, or off every route (null). */
+  onRouteHover: (routeId: string | null) => void = () => {}
 
   constructor(container: HTMLElement) {
     this.map = new MapLibreMap({
@@ -64,7 +72,10 @@ export class TripMapController {
     await this.ready
     this.plan = plan
     this.hoverCheckpoint(null)
+    this.hoverRoute(null)
     this.map.removeFeatureState({ source: 'checkpoints' })
+    this.markedFid = null
+    this.hoveredRouteId = null
     this.tracks = plan.routes.map((route) => buildTrack(route, plan.departure))
     this.hour = 0
     this.source('routes').setData(routeLines(plan))
@@ -119,6 +130,31 @@ export class TripMapController {
     this.applySelection()
   }
 
+  /** Draws one checkpoint hovered: larger and filled with its risk colour. */
+  markCheckpoint(checkpoint: CheckpointRef | null): void {
+    const fid = checkpoint && this.plan ? this.fidOf(checkpoint) : null
+    if (fid === this.markedFid || !this.map.getSource('checkpoints')) return
+    if (this.markedFid !== null) this.map.setFeatureState({ source: 'checkpoints', id: this.markedFid }, { hovered: false })
+    this.markedFid = fid
+    if (fid !== null) this.map.setFeatureState({ source: 'checkpoints', id: fid }, { hovered: true })
+  }
+
+  /** Where a checkpoint is on screen, for a card or pulse beside it. */
+  checkpointPoint(checkpoint: CheckpointRef): CheckpointHover | null {
+    const route = this.plan?.routes.find((r) => r.id === checkpoint.routeId)
+    const position = route?.checkpoints[checkpoint.index]?.position
+    if (!position) return null
+    const point = this.map.project(position)
+    const { clientWidth: width, clientHeight: height } = this.map.getContainer()
+    return { ...checkpoint, x: point.x, y: point.y, width, height }
+  }
+
+  /** The hovered route's line thickens and the others fade; its truck stays solid. */
+  setHoveredRoute(routeId: string | null): void {
+    this.hoveredRouteId = routeId
+    if (this.map.getLayer('route-alternates')) this.applyEmphasis()
+  }
+
   destroy(): void {
     this.map.remove()
   }
@@ -144,6 +180,23 @@ export class TripMapController {
     this.map.setPaintProperty('checkpoints', 'circle-stroke-opacity', ['case', onSelected, 1, 0.6])
     this.map.setLayoutProperty('checkpoints', 'circle-sort-key', ['case', onSelected, 1, 0])
     this.map.setPaintProperty('trucks', 'icon-color', ['case', onSelected, color.accent, color.ink2])
+    this.applyEmphasis()
+  }
+
+  private applyEmphasis(): void {
+    const hovered = this.hoveredRouteId
+    const isHovered: ExpressionSpecification = ['==', ['get', 'routeId'], hovered ?? '']
+    const selectedFades = hovered !== null && hovered !== this.selectedRouteId
+    this.map.setPaintProperty('route-alternates', 'line-width', ['case', isHovered, 3.5, 2])
+    this.map.setPaintProperty('route-alternates', 'line-opacity', hovered === null ? 0.45 : ['case', isHovered, 0.45, 0.3])
+    this.map.setPaintProperty('route-casing', 'line-width', hovered === this.selectedRouteId ? 11 : 9)
+    for (const id of ['route-casing', 'route-risk']) this.map.setPaintProperty(id, 'line-opacity', selectedFades ? 0.3 : 1)
+    const lead = hovered ?? this.selectedRouteId
+    this.map.setPaintProperty('trucks', 'icon-opacity', ['case', ['get', 'arrived'], 0.55, ['==', ['get', 'routeId'], lead], 1, 0.55])
+  }
+
+  private fidOf({ routeId, index }: CheckpointRef): number {
+    return checkpointId(this.plan!.routes.findIndex((route) => route.id === routeId) + 1, index)
   }
 
   private applyHour(): void {
@@ -242,6 +295,15 @@ export class TripMapController {
         labels,
       )
     }
+    this.map.addLayer(
+      {
+        id: 'route-hit',
+        type: 'line',
+        source: 'routes',
+        paint: { 'line-color': color.ink, 'line-opacity': 0, 'line-width': 16 },
+      },
+      labels,
+    )
     this.map.addLayer({
       id: 'checkpoints',
       type: 'circle',
@@ -276,7 +338,7 @@ export class TripMapController {
       type: 'symbol',
       source: 'trucks',
       filter: ['!', ['get', 'arrived']],
-      layout: { ...turned, 'icon-image': 'headlights', 'icon-anchor': 'bottom', 'icon-offset': [0, -12], visibility: 'none' },
+      layout: { ...turned, 'icon-image': 'headlights', 'icon-anchor': 'bottom', 'icon-offset': [0, -7], visibility: 'none' },
     })
     this.map.addLayer({
       id: 'trucks',
@@ -293,6 +355,8 @@ export class TripMapController {
     this.applySelection()
     this.applyLayerVisibility()
 
+    this.map.on('mousemove', 'route-hit', (event) => this.hoverRoute(event))
+    this.map.on('mouseleave', 'route-hit', () => this.hoverRoute(null))
     this.map.on('mousemove', 'checkpoints', (event) => this.hoverCheckpoint(event))
     this.map.on('mouseleave', 'checkpoints', () => this.hoverCheckpoint(null))
   }
@@ -300,16 +364,19 @@ export class TripMapController {
   private hoverCheckpoint(event: MapLayerMouseEvent | null): void {
     const feature = event?.features?.[0]
     const fid = typeof feature?.id === 'number' ? feature.id : null
-    if (fid === this.hoveredFid) return
-    if (this.hoveredFid !== null) this.map.setFeatureState({ source: 'checkpoints', id: this.hoveredFid }, { hovered: false })
-    this.hoveredFid = fid
+    if (fid === this.pointerFid) return
+    this.pointerFid = fid
     this.map.getCanvas().style.cursor = fid === null ? '' : 'pointer'
     if (!feature || fid === null) return this.onCheckpointHover(null)
-    this.map.setFeatureState({ source: 'checkpoints', id: fid }, { hovered: true })
     const { routeId, index } = feature.properties as { routeId: string; index: number }
-    const point = this.map.project(feature.geometry.type === 'Point' ? (feature.geometry.coordinates as [number, number]) : event!.lngLat)
-    const { clientWidth: width, clientHeight: height } = this.map.getContainer()
-    this.onCheckpointHover({ routeId, index, x: point.x, y: point.y, width, height })
+    this.onCheckpointHover(this.checkpointPoint({ routeId, index }))
+  }
+
+  private hoverRoute(event: MapLayerMouseEvent | null): void {
+    const routeId = (event?.features?.[0]?.properties as { routeId?: string } | undefined)?.routeId ?? null
+    if (routeId === this.pointerRouteId) return
+    this.pointerRouteId = routeId
+    this.onRouteHover(routeId)
   }
 }
 

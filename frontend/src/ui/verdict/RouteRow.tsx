@@ -1,3 +1,4 @@
+import { useAtlas } from '../../state/atlas'
 import { formatDuration } from '../../trip/explain'
 import type { PlannedRoute } from '../../trip/types'
 import { roadCodes } from '../../trip/verdict'
@@ -19,10 +20,21 @@ interface RouteRowProps {
 /** One route: its roads, distance, time and arrival, and its miles at each risk level. */
 export function RouteRow({ route, best, delta, order, onOpen }: RouteRowProps) {
   const end = route.checkpoints[route.checkpoints.length - 1]
+  const hovered = useAtlas((state) => state.hoveredRouteId)
+  const setHoveredRoute = useAtlas((state) => state.setHoveredRoute)
   return (
     <button
       type="button"
-      className={cx(css.row, best && css.best)}
+      className={cx(
+        css.row,
+        best && css.best,
+        hovered === route.id && css.highlighted,
+        hovered !== null && hovered !== route.id && css.dimmed,
+      )}
+      onMouseEnter={() => setHoveredRoute(route.id)}
+      onMouseLeave={() => setHoveredRoute(null)}
+      onFocus={() => setHoveredRoute(route.id)}
+      onBlur={() => setHoveredRoute(null)}
       style={{ animationDelay: `calc(${order} * var(--fa-stagger))` }}
       onClick={onOpen}
       aria-label={`${route.name}${best ? ', best route' : ''}. Show checkpoints`}

@@ -4,9 +4,9 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { HeatmapLayer } from '../trip/heatmap'
 import type { TripPlan } from '../trip/types'
-import { useAtlas } from '../state/atlas'
+import { sameCheckpoint, useAtlas } from '../state/atlas'
 import { isNight, nightBands } from '../trip/timeline'
-import { CheckpointTip } from '../ui/map/CheckpointTip'
+import { CheckpointPulse, CheckpointTip } from '../ui/map/CheckpointTip'
 import { TripMapController, type CheckpointHover } from './controller'
 
 // MapLibre 6 can't find its worker inside a Vite build without this.
@@ -23,14 +23,27 @@ interface TripMapProps {
 export function TripMap({ plan, heatLayer, selectedRouteId, controllerRef }: TripMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const nightRef = useRef<HTMLDivElement>(null)
-  const [hover, setHover] = useState<CheckpointHover | null>(null)
+  /** A checkpoint hovered on the map gets a card; one hovered elsewhere only a pulse. */
+  const [tip, setTip] = useState<CheckpointHover | null>(null)
+  const [pulse, setPulse] = useState<CheckpointHover | null>(null)
 
   useEffect(() => {
     const controller = new TripMapController(containerRef.current!)
-    controller.onCheckpointHover = setHover
+    const { setHoveredCheckpoint, setHoveredRoute } = useAtlas.getState()
+    controller.onCheckpointHover = (hover) => {
+      setTip(hover)
+      setHoveredCheckpoint(hover && { routeId: hover.routeId, index: hover.index })
+    }
+    controller.onRouteHover = setHoveredRoute
     // The playhead hour changes every frame; the map follows it without React.
     const unsubscribe = useAtlas.subscribe((state, previous) => {
       if (state.hour !== previous.hour) controller.setHour(state.hour)
+      if (state.hoveredRouteId !== previous.hoveredRouteId) controller.setHoveredRoute(state.hoveredRouteId)
+      if (!sameCheckpoint(state.hoveredCheckpoint, previous.hoveredCheckpoint)) {
+        const checkpoint = state.hoveredCheckpoint
+        controller.markCheckpoint(checkpoint)
+        setPulse(checkpoint && controller.checkpointPoint(checkpoint))
+      }
     })
     controllerRef.current = controller
     return () => {
@@ -71,7 +84,8 @@ export function TripMap({ plan, heatLayer, selectedRouteId, controllerRef }: Tri
     <>
       <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
       <div ref={nightRef} style={NIGHT_STYLE} aria-hidden />
-      {plan && hover && <CheckpointTip plan={plan} hover={hover} />}
+      {plan && pulse && <CheckpointPulse plan={plan} at={pulse} />}
+      {plan && tip && <CheckpointTip plan={plan} hover={tip} />}
     </>
   )
 }

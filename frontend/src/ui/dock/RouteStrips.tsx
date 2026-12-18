@@ -32,6 +32,8 @@ export function RouteStrips({ plan, timeline, headRef, tagRef }: RouteStripsProp
   const [readout, setReadout] = useState<Readout | null>(null)
   const hoveredRouteId = useAtlas((state) => state.hoveredRouteId)
   const setHoveredRoute = useAtlas((state) => state.setHoveredRoute)
+  const setHoveredCheckpoint = useAtlas((state) => state.setHoveredCheckpoint)
+  const hoveredCheckpoint = useAtlas((state) => state.hoveredCheckpoint)
   const { tripHours, strips } = timeline
   const pct = (hour: number) => `${(hour / tripHours) * 100}%`
   const labels = routeLabels(plan)
@@ -42,14 +44,15 @@ export function RouteStrips({ plan, timeline, headRef, tagRef }: RouteStripsProp
 
   /** The checkpoint nearest the pointer, shown in a card above the strip. */
   const read = (event: React.MouseEvent<HTMLDivElement>, stripIndex: number) => {
-    if (event.buttons) return setReadout(null)
+    if (event.buttons) return clearReadout()
     const strip = event.currentTarget.getBoundingClientRect()
     const box = boxRef.current!.getBoundingClientRect()
     const hour = ((event.clientX - strip.left) / strip.width) * tripHours
     const { hours } = strips[stripIndex]
-    if (hours.length === 0 || hour > hours[hours.length - 1] + 0.25) return setReadout(null)
+    if (hours.length === 0 || hour > hours[hours.length - 1] + 0.25) return clearReadout()
     const nearest = hours.reduce((best, h, i) => (Math.abs(h - hour) < Math.abs(hours[best] - hour) ? i : best), 0)
     if (readout?.strip === stripIndex && readout.checkpoint === nearest) return
+    setHoveredCheckpoint({ routeId: strips[stripIndex].route.id, index: nearest })
     const x = strip.left - box.left + (hours[nearest] / tripHours) * strip.width
     setReadout({
       strip: stripIndex,
@@ -57,6 +60,11 @@ export function RouteStrips({ plan, timeline, headRef, tagRef }: RouteStripsProp
       left: Math.min(Math.max(x - 130, 0), box.width - 260),
       top: strip.top - box.top - 98,
     })
+  }
+
+  const clearReadout = () => {
+    setReadout(null)
+    setHoveredCheckpoint(null)
   }
 
   const shown = readout && strips[readout.strip]
@@ -89,7 +97,7 @@ export function RouteStrips({ plan, timeline, headRef, tagRef }: RouteStripsProp
               onMouseEnter={() => setHoveredRoute(route.id)}
               onMouseLeave={() => {
                 setHoveredRoute(null)
-                setReadout(null)
+                clearReadout()
               }}
             >
               <div className={css.who}>
@@ -122,8 +130,12 @@ export function RouteStrips({ plan, timeline, headRef, tagRef }: RouteStripsProp
                     style={{ left: pct(segment.from), width: pct(segment.to - segment.from), background: RISK_COLOR[segment.level] }}
                   />
                 ))}
-                {hours.map((hour) => (
-                  <span key={hour} className={css.tick} style={{ left: pct(hour) }} />
+                {hours.map((hour, i) => (
+                  <span
+                    key={hour}
+                    className={cx(css.tick, hoveredCheckpoint?.routeId === route.id && hoveredCheckpoint.index === i && css.tickOn)}
+                    style={{ left: pct(hour) }}
+                  />
                 ))}
               </div>
             </div>
