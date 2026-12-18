@@ -1,19 +1,11 @@
-import {
-  Map as MapLibreMap,
-  NavigationControl,
-  Popup,
-  type ExpressionSpecification,
-  type GeoJSONSource,
-  type MapLayerMouseEvent,
-} from 'maplibre-gl'
-import { color, motion, prefersReducedMotion } from '../../design/tokens/tokens'
+import { Map as MapLibreMap, type ExpressionSpecification, type GeoJSONSource, type MapLayerMouseEvent } from 'maplibre-gl'
+import { color, motion, prefersReducedMotion, riskColorExpression } from '../../design/tokens/tokens'
 import { RISK_COLOR } from '../trip/explain'
 import { heatmapWeight, heatPoints, type HeatmapLayer } from '../trip/heatmap'
 import { buildTrack, type Track } from '../trip/track'
 import type { TripPlan } from '../trip/types'
 import { atlasStyle, BASEMAP_URL } from './basemap'
 import { checkpointPoints, endPoints, planBounds, routeLines, truckPoints } from './features'
-import { checkpointDetails } from './popup'
 import { casingGradient, riskGradient, riskStops } from './routeStyle'
 
 const CONTINENTAL_US: [number, number, number, number] = [-125, 24, -66, 50]
@@ -21,6 +13,18 @@ const FONT = ['Noto Sans Bold']
 /** The column and dock sit outside the map, so only the floating controls need room. */
 const FIT_PADDING = { left: 24, right: 64, top: 72, bottom: 24 }
 const EMPTY = { type: 'FeatureCollection' as const, features: [] }
+const TILT_3D = 45
+
+/** A checkpoint under the pointer, and where it is on screen. */
+export interface CheckpointHover {
+  routeId: string
+  index: number
+  x: number
+  y: number
+  /** The map's size, so a card beside the checkpoint can stay inside it. */
+  width: number
+  height: number
+}
 
 /**
  * Owns the MapLibre map. React hands it a trip once; the slider then calls setHour many times a
@@ -35,6 +39,9 @@ export class TripMapController {
   private hour = 0
   private heatLayer: HeatmapLayer = 'risk'
   private selectedRouteId = ''
+  private hoveredFid: number | null = null
+  /** Called when the pointer moves onto a checkpoint, or off every checkpoint (null). */
+  onCheckpointHover: (hover: CheckpointHover | null) => void = () => {}
 
   constructor(container: HTMLElement) {
     this.map = new MapLibreMap({
@@ -44,7 +51,6 @@ export class TripMapController {
       bounds: CONTINENTAL_US,
       attributionControl: { customAttribution: `Routes © TomTom · Weather © Open-Meteo · Build ${__APP_VERSION__}` },
     })
-    this.map.addControl(new NavigationControl({ showCompass: false }))
     this.ready = new Promise((resolve) => this.map.once('load', () => resolve()))
     void this.ready.then(() => this.addLayers())
   }
@@ -52,6 +58,8 @@ export class TripMapController {
   async showPlan(plan: TripPlan): Promise<void> {
     await this.ready
     this.plan = plan
+    this.hoverCheckpoint(null)
+    this.map.removeFeatureState({ source: 'checkpoints' })
     this.tracks = plan.routes.map((route) => buildTrack(route, plan.departure))
     this.hour = 0
     this.source('routes').setData(routeLines(plan))
@@ -60,10 +68,22 @@ export class TripMapController {
     this.source('heat').setData(heatPoints(plan.forecast, this.heatLayer))
     this.applySelection()
     this.applyHour()
-    this.map.fitBounds(planBounds(plan), {
-      padding: FIT_PADDING,
-      duration: prefersReducedMotion() ? 0 : motion.camera,
-    })
+    this.fit()
+  }
+
+  /** Frames every route of the trip, or the continental US before a trip is planned. */
+  fit(): void {
+    const bounds = this.plan ? planBounds(this.plan) : CONTINENTAL_US
+    this.map.fitBounds(bounds, { padding: FIT_PADDING, duration: cameraMs() })
+  }
+
+  zoomBy(delta: number): void {
+    this.map.zoomTo(this.map.getZoom() + delta, { duration: cameraMs() / 2 })
+  }
+
+  /** Tilts the map for the 3D weather blocks, or back to flat. */
+  setTilted(tilted: boolean): void {
+    this.map.easeTo({ pitch: tilted ? TILT_3D : 0, duration: cameraMs() })
   }
 
   setHour(hour: number): void {
@@ -101,7 +121,9 @@ export class TripMapController {
     this.map.setFilter('route-alternates', ['!=', ['get', 'routeId'], route.id])
 
     const onSelected: ExpressionSpecification = ['==', ['get', 'routeId'], route.id]
-    this.map.setPaintProperty('checkpoints', 'circle-radius', ['case', onSelected, 5, 3])
+    const hovered: ExpressionSpecification = ['boolean', ['feature-state', 'hovered'], false]
+    this.map.setPaintProperty('checkpoints', 'circle-radius', ['case', hovered, 7, onSelected, 5, 3])
+    this.map.setPaintProperty('checkpoints', 'circle-color', ['case', hovered, riskColorExpression as unknown as ExpressionSpecification, color.panel])
     this.map.setPaintProperty('checkpoints', 'circle-stroke-width', ['case', onSelected, 2, 1.2])
     this.map.setPaintProperty('checkpoints', 'circle-stroke-opacity', ['case', onSelected, 1, 0.6])
     this.map.setLayoutProperty('checkpoints', 'circle-sort-key', ['case', onSelected, 1, 0])
@@ -119,7 +141,8 @@ export class TripMapController {
 
   private addLayers(): void {
     for (const id of ['heat', 'routes', 'checkpoints', 'ends', 'trucks']) {
-      this.map.addSource(id, { type: 'geojson', data: EMPTY })
+      // Checkpoints keep their own ids, so one can be marked hovered with feature state.
+      this.map.addSource(id, { type: 'geojson', data: EMPTY, ...(id === 'checkpoints' && { promoteId: 'fid' }) })
     }
     // line-progress, which the risk gradient reads, needs line metrics.
     this.map.addSource('selected', { type: 'geojson', data: EMPTY, lineMetrics: true })
@@ -219,20 +242,24 @@ export class TripMapController {
     })
     this.applySelection()
 
-    this.map.on('click', 'checkpoints', (event) => this.showCheckpoint(event))
-    this.map.on('mouseenter', 'checkpoints', () => (this.map.getCanvas().style.cursor = 'pointer'))
-    this.map.on('mouseleave', 'checkpoints', () => (this.map.getCanvas().style.cursor = ''))
+    this.map.on('mousemove', 'checkpoints', (event) => this.hoverCheckpoint(event))
+    this.map.on('mouseleave', 'checkpoints', () => this.hoverCheckpoint(null))
   }
 
-  private showCheckpoint(event: MapLayerMouseEvent): void {
-    const feature = event.features?.[0]
-    if (!feature || !this.plan) return
+  private hoverCheckpoint(event: MapLayerMouseEvent | null): void {
+    const feature = event?.features?.[0]
+    const fid = typeof feature?.id === 'number' ? feature.id : null
+    if (fid === this.hoveredFid) return
+    if (this.hoveredFid !== null) this.map.setFeatureState({ source: 'checkpoints', id: this.hoveredFid }, { hovered: false })
+    this.hoveredFid = fid
+    this.map.getCanvas().style.cursor = fid === null ? '' : 'pointer'
+    if (!feature || fid === null) return this.onCheckpointHover(null)
+    this.map.setFeatureState({ source: 'checkpoints', id: fid }, { hovered: true })
     const { routeId, index } = feature.properties as { routeId: string; index: number }
-    const number = this.plan.routes.findIndex((route) => route.id === routeId) + 1
-    const checkpoint = this.plan.routes[number - 1].checkpoints[index]
-    new Popup({ maxWidth: '260px' })
-      .setLngLat(checkpoint.position)
-      .setDOMContent(checkpointDetails(checkpoint, number))
-      .addTo(this.map)
+    const point = this.map.project(feature.geometry.type === 'Point' ? (feature.geometry.coordinates as [number, number]) : event!.lngLat)
+    const { clientWidth: width, clientHeight: height } = this.map.getContainer()
+    this.onCheckpointHover({ routeId, index, x: point.x, y: point.y, width, height })
   }
 }
+
+const cameraMs = () => (prefersReducedMotion() ? 0 : motion.camera)

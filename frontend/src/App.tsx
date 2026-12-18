@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
 import Box from '@mui/material/Box'
-import Stack from '@mui/material/Stack'
 import { ApiError, type TripRequest } from './api/client'
 import { useTripPlan } from './api/queries'
 import css from './App.module.css'
@@ -10,7 +9,9 @@ import { topRoute } from './trip/explain'
 import type { HeatmapLayer } from './trip/heatmap'
 import { zoneName } from './trip/zones'
 import { SentenceForm } from './ui/form/SentenceForm'
-import { HeatLayerPicker, RiskLegend } from './ui/MapOverlay'
+import { LayerSwitch } from './ui/map/LayerSwitch'
+import { Legend } from './ui/map/Legend'
+import { MapControls } from './ui/map/MapControls'
 import { TimeSlider } from './ui/TimeSlider'
 import { VerdictColumn } from './ui/verdict/VerdictColumn'
 
@@ -74,10 +75,9 @@ export default function App() {
       </aside>
       <section className={css.map} aria-label="Map">
         <TripMap plan={plan} heatLayer={heatLayer} selectedRouteId={selectedRouteId} controllerRef={controllerRef} />
-        <Stack spacing={1} sx={{ position: 'absolute', top: 12, left: 12, alignItems: 'flex-start' }}>
-          <HeatLayerPicker value={heatLayer} onChange={setHeatLayer} />
-          <RiskLegend />
-        </Stack>
+        <LayerSwitch value={heatLayer} onChange={setHeatLayer} />
+        <MapControls controllerRef={controllerRef} />
+        <Legend layer={heatLayer} />
       </section>
       <footer className={css.dock}>
         {plan && (

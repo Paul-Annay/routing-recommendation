@@ -1,0 +1,156 @@
+.float {
+  position: absolute;
+  z-index: 2;
+  border: 1px solid var(--fa-rule);
+  border-radius: var(--fa-radius-md);
+  background: var(--fa-panel);
+  box-shadow: var(--fa-shadow-lg);
+}
+
+.controls {
+  top: var(--fa-space-4);
+  right: var(--fa-space-4);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-bottom: 1px solid var(--fa-rule);
+  background: transparent;
+  font: 600 12px/1 var(--fa-font-mono);
+  color: var(--fa-ink);
+  transition: background var(--fa-dur-fast) var(--fa-ease-out);
+}
+
+.controls button:last-child {
+  border-bottom: 0;
+}
+
+.controls button:hover {
+  background: var(--fa-panel-sunk);
+}
+
+.controls button[aria-pressed='true'] {
+  color: var(--fa-accent);
+}
+
+.layers {
+  top: var(--fa-space-4);
+  left: 50%;
+  border-color: var(--fa-ink);
+  transform: translateX(-50%);
+}
+
+.legend {
+  right: var(--fa-space-4);
+  bottom: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font: 400 12px/16px var(--fa-font-sans);
+  color: var(--fa-ink-2);
+}
+
+.swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 5px;
+  border: 1px solid var(--fa-ink);
+  vertical-align: -1px;
+}
+
+.note {
+  font: 400 11px/15px var(--fa-font-sans);
+  color: var(--fa-ink-3);
+}
+
+.tip {
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 280px;
+  padding: 12px 14px;
+  pointer-events: none;
+  animation: tip-in var(--fa-dur-fast) var(--fa-ease-out) 100ms both;
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.tipHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--fa-space-2);
+}
+
+.tipClock {
+  font: 400 12px/16px var(--fa-font-mono);
+  color: var(--fa-ink-2);
+}
+
+.tipReading {
+  display: flex;
+  align-items: center;
+  gap: var(--fa-space-2);
+  font: 500 13px/18px var(--fa-font-mono);
+}
+
+.tipWhy {
+  font: 400 12px/17px var(--fa-font-sans);
+  color: var(--fa-ink-2);
+}
+
+/* One ring that grows out of a hovered checkpoint. */
+.pulse {
+  position: absolute;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  animation: pulse 700ms var(--fa-ease-out);
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    display: none;
+  }
+
+  .tip {
+    animation: none;
+  }
+}

@@ -1,10 +1,11 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { setWorkerUrl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { HeatmapLayer } from '../trip/heatmap'
 import type { TripPlan } from '../trip/types'
-import { TripMapController } from './controller'
+import { CheckpointTip } from '../ui/map/CheckpointTip'
+import { TripMapController, type CheckpointHover } from './controller'
 
 // MapLibre 6 can't find its worker inside a Vite build without this.
 setWorkerUrl(workerUrl)
@@ -19,9 +20,11 @@ interface TripMapProps {
 
 export function TripMap({ plan, heatLayer, selectedRouteId, controllerRef }: TripMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const [hover, setHover] = useState<CheckpointHover | null>(null)
 
   useEffect(() => {
     const controller = new TripMapController(containerRef.current!)
+    controller.onCheckpointHover = setHover
     controllerRef.current = controller
     return () => {
       controller.destroy()
@@ -41,5 +44,10 @@ export function TripMap({ plan, heatLayer, selectedRouteId, controllerRef }: Tri
     if (selectedRouteId) void controllerRef.current?.selectRoute(selectedRouteId)
   }, [selectedRouteId, controllerRef])
 
-  return <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
+  return (
+    <>
+      <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
+      {plan && hover && <CheckpointTip plan={plan} hover={hover} />}
+    </>
+  )
 }
