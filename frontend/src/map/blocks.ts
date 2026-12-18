@@ -24,11 +24,13 @@ export function blockCells(forecast: PlaceForecast[], intervalMiles: number): Fe
   const halfKm = (intervalMiles * KM_PER_MILE * BLOCK_SHARE) / 2
   return {
     type: 'FeatureCollection',
-    features: forecast.map(({ position: [lon, lat], risk }) => {
+    features: forecast.map(({ position: [lon, lat], risk }, i) => {
       const dLat = halfKm / KM_PER_DEGREE_LAT
       const dLon = dLat / Math.cos((lat * Math.PI) / 180)
       const properties: Record<string, number> = {}
       for (let hour = 0; hour <= SLIDER_HOURS; hour++) properties[`h${hour}`] = risk[hour] ?? 0
+      // Its place in the corridor, 0 to 1, so blocks can rise one after another.
+      properties.order = forecast.length > 1 ? i / (forecast.length - 1) : 0
       return {
         type: 'Feature',
         geometry: {
@@ -59,10 +61,15 @@ function levelAt(hour: number): ExpressionSpecification {
   return ['+', ['*', 1 - fraction, ['get', `h${before}`]], ['*', fraction, ['get', `h${after}`]]]
 }
 
-/** `level × 6000 + 2000` metres; a block fading out to Low sinks to the ground. `rise` (0 to 1) scales it. */
-export function blockHeight(hour: number, rise = 1): ExpressionSpecification {
+/**
+ * `level × 6000 + 2000` metres; a block fading out to Low sinks to the ground. `wave` (0 to 1) raises
+ * the blocks in corridor order: each one grows over the second half of its share of the wave.
+ */
+export function blockHeight(hour: number, wave = 1): ExpressionSpecification {
   const level = levelAt(hour)
-  return ['*', rise, ['+', ['*', level, METRES_PER_LEVEL], ['*', BASE_METRES, ['min', level, 1]]]]
+  const height: ExpressionSpecification = ['+', ['*', level, METRES_PER_LEVEL], ['*', BASE_METRES, ['min', level, 1]]]
+  if (wave >= 1) return height
+  return ['*', ['max', 0, ['min', 1, ['-', 2 * wave, ['get', 'order']]]], height]
 }
 
 /** The risk colour of the level nearest the playhead. */

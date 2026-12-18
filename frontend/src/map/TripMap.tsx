@@ -39,6 +39,7 @@ export function TripMap({ plan, heatLayer, selectedRouteId, controllerRef }: Tri
     const unsubscribe = useAtlas.subscribe((state, previous) => {
       if (state.hour !== previous.hour) controller.setHour(state.hour)
       if (state.hoveredRouteId !== previous.hoveredRouteId) controller.setHoveredRoute(state.hoveredRouteId)
+      if (state.arrival !== previous.arrival) controller.playArrival()
       if (!sameCheckpoint(state.hoveredCheckpoint, previous.hoveredCheckpoint)) {
         const checkpoint = state.hoveredCheckpoint
         controller.markCheckpoint(checkpoint)

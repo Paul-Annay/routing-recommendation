@@ -56,6 +56,15 @@
   color: var(--fa-accent);
   text-transform: uppercase;
   transform: rotate(-3deg);
+  /* Lands once the route has drawn and the blocks have risen. */
+  animation: stamp-land var(--fa-dur-spring) var(--fa-ease-spring) 900ms both;
+}
+
+@keyframes stamp-land {
+  from {
+    opacity: 0;
+    transform: scale(1.6) rotate(-9deg);
+  }
 }
 
 /* Ranking ladder */
@@ -344,7 +353,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton {
+  .skeleton,
+  .stamp {
     animation: none;
   }
 }

@@ -46,7 +46,8 @@ export function useTimelineKeys(): void {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement
       if (target.closest('input, textarea, select, [role="dialog"], [role="listbox"]')) return
-      const { hour, setHour, setPlaying } = useAtlas.getState()
+      const { hour, setHour, setPlaying, replayArrival } = useAtlas.getState()
+      if (event.ctrlKey || event.metaKey || event.altKey) return
       if (event.key === ' ' && !target.closest('button')) {
         event.preventDefault()
         togglePlaying()
@@ -54,6 +55,8 @@ export function useTimelineKeys(): void {
         event.preventDefault()
         setPlaying(false)
         setHour(event.key === 'ArrowRight' ? Math.floor(hour) + 1 : Math.ceil(hour) - 1)
+      } else if (event.key === 'r' || event.key === 'R') {
+        replayArrival()
       }
     }
     window.addEventListener('keydown', onKey)

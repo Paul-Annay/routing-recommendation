@@ -35,7 +35,9 @@ describe('block expressions', () => {
     expect(evaluate(blockHeight(3))).toBe(26_000)
     expect(evaluate(blockHeight(2.5))).toBe(20_000)
     expect(evaluate(blockHeight(0))).toBe(0)
-    expect(evaluate(blockHeight(3, 0.5))).toBe(13_000)
+    // Halfway through the wave the first block is fully up.
+    expect(evaluate(blockHeight(3, 0.5))).toBe(26_000)
+    expect(evaluate(blockHeight(3, 0))).toBe(0)
   })
 
   it('colours by the nearest hour’s level', () => {

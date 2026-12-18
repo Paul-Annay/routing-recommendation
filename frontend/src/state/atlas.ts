@@ -25,11 +25,14 @@ interface AtlasState {
   hoveredRouteId: string | null
   /** The checkpoint under the pointer on the map, in the list or on a strip. */
   hoveredCheckpoint: CheckpointRef | null
+  /** Counts replays of the results arriving (the R key), so the map and column can play it again. */
+  arrival: number
   setHour: (hour: number) => void
   setPlaying: (playing: boolean) => void
   setSpeed: (speed: Speed) => void
   setHoveredRoute: (routeId: string | null) => void
   setHoveredCheckpoint: (checkpoint: CheckpointRef | null) => void
+  replayArrival: () => void
   /** Back to departure, stopped, for a new trip. */
   reset: () => void
 }
@@ -45,6 +48,7 @@ export const useAtlas = create<AtlasState>()((set, get) => ({
   speed: 1,
   hoveredRouteId: null,
   hoveredCheckpoint: null,
+  arrival: 0,
   setHour: (next) => {
     const hour = clampHour(next)
     set({ hour })
@@ -65,6 +69,7 @@ export const useAtlas = create<AtlasState>()((set, get) => ({
   setHoveredRoute: (hoveredRouteId) => {
     if (get().hoveredRouteId !== hoveredRouteId) set({ hoveredRouteId })
   },
+  replayArrival: () => set({ arrival: get().arrival + 1 }),
   setHoveredCheckpoint: (hoveredCheckpoint) => {
     if (!sameCheckpoint(get().hoveredCheckpoint, hoveredCheckpoint)) set({ hoveredCheckpoint })
   },

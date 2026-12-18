@@ -32,7 +32,7 @@ export function Transport({ departure, zone }: { departure: string; zone: string
         </span>
       </span>
       <span className={css.hints}>
-        <Kbd>Space</Kbd> play <Kbd>← →</Kbd> ±1 h
+        <Kbd>Space</Kbd> play <Kbd>← →</Kbd> ±1 h <Kbd>R</Kbd> replay
       </span>
     </div>
   )

@@ -47,6 +47,10 @@ export class TripMapController {
   /** The checkpoint drawn hovered, wherever the hover came from. */
   private markedFid: number | null = null
   private hoveredRouteId: string | null = null
+  /** How far the arrival has played: the chosen route drawn (0 to 1) and the blocks risen (0 to 1). */
+  private reveal = 1
+  private wave = 1
+  private arrivalFrame = 0
   /** The whole hour the block filter was last set for; the filter only changes when it does. */
   private blockHour = -1
   /** Called when the pointer moves onto a checkpoint, or off every checkpoint (null). */
@@ -87,6 +91,41 @@ export class TripMapController {
     this.applySelection()
     this.applyHour()
     this.fit()
+    this.playArrival()
+  }
+
+  /**
+   * The results arriving: the chosen route draws itself from origin to destination over 600 ms,
+   * then the weather blocks rise in a wave along the corridor over 500 ms. Instant under reduced motion.
+   */
+  playArrival(): void {
+    cancelAnimationFrame(this.arrivalFrame)
+    if (!this.plan) return
+    if (prefersReducedMotion()) return this.applyArrival(1, 1)
+    const start = performance.now()
+    const step = (now: number) => {
+      const elapsed = now - start
+      const reveal = easeOut(Math.min(1, elapsed / ARRIVAL.drawMs))
+      const wave = Math.min(1, Math.max(0, (elapsed - ARRIVAL.waveDelayMs) / ARRIVAL.waveMs))
+      this.applyArrival(reveal, wave)
+      if (wave < 1) this.arrivalFrame = requestAnimationFrame(step)
+    }
+    this.applyArrival(0, 0)
+    this.arrivalFrame = requestAnimationFrame(step)
+  }
+
+  private applyArrival(reveal: number, wave: number): void {
+    const route = this.plan?.routes.find((r) => r.id === this.selectedRouteId)
+    if (!route || !this.map.getLayer('route-risk')) return
+    if (reveal !== this.reveal) {
+      this.reveal = reveal
+      this.map.setPaintProperty('route-casing', 'line-gradient', casingGradient(reveal))
+      this.map.setPaintProperty('route-risk', 'line-gradient', riskGradient(riskStops(route), reveal))
+    }
+    if (wave !== this.wave) {
+      this.wave = wave
+      this.map.setPaintProperty('blocks', 'fill-extrusion-height', blockHeight(this.hour, wave))
+    }
   }
 
   /** Frames every route of the trip, or the continental US before a trip is planned. */
@@ -156,6 +195,7 @@ export class TripMapController {
   }
 
   destroy(): void {
+    cancelAnimationFrame(this.arrivalFrame)
     this.map.remove()
   }
 
@@ -168,8 +208,8 @@ export class TripMapController {
       geometry: { type: 'LineString', coordinates: route.path },
       properties: {},
     })
-    this.map.setPaintProperty('route-casing', 'line-gradient', casingGradient())
-    this.map.setPaintProperty('route-risk', 'line-gradient', riskGradient(riskStops(route)))
+    this.map.setPaintProperty('route-casing', 'line-gradient', casingGradient(this.reveal))
+    this.map.setPaintProperty('route-risk', 'line-gradient', riskGradient(riskStops(route), this.reveal))
     this.map.setFilter('route-alternates', ['!=', ['get', 'routeId'], route.id])
 
     const onSelected: ExpressionSpecification = ['==', ['get', 'routeId'], route.id]
@@ -202,7 +242,7 @@ export class TripMapController {
   private applyHour(): void {
     this.source('trucks').setData(truckPoints(this.tracks, this.hour))
     this.map.setPaintProperty('heat', 'heatmap-weight', heatmapWeight(this.hour))
-    this.map.setPaintProperty('blocks', 'fill-extrusion-height', blockHeight(this.hour))
+    this.map.setPaintProperty('blocks', 'fill-extrusion-height', blockHeight(this.hour, this.wave))
     this.map.setPaintProperty('blocks', 'fill-extrusion-color', blockColor(this.hour))
     const whole = Math.floor(this.hour)
     if (whole !== this.blockHour) {
@@ -379,5 +419,8 @@ export class TripMapController {
     this.onRouteHover(routeId)
   }
 }
+
+const ARRIVAL = { drawMs: 600, waveDelayMs: 400, waveMs: 500 }
+const easeOut = (t: number) => 1 - (1 - t) ** 3
 
 const cameraMs = () => (prefersReducedMotion() ? 0 : motion.camera)
