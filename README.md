@@ -4,7 +4,7 @@ Helps a truck driver pick the safest of three routes, using the forecast at the 
 
 **Live app:** https://routing-recommendation.vercel.app (API: https://routing-recommendation-api.vercel.app/api/places?q=denver)
 
-**Status:** in progress. The API works end to end and is tested. The map UI comes next.
+**Status:** in progress. The API and a working map UI are done and tested. Final visual design comes next.
 
 ## Run it
 
