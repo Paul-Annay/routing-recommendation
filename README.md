@@ -2,6 +2,8 @@
 
 Helps a truck driver pick the safest of three routes, using the forecast at the hour the truck reaches each point, the load weight and the drive time.
 
+**Live app:** https://routing-recommendation.vercel.app (API: https://routing-recommendation-api.vercel.app/api/places?q=denver)
+
 **Status:** in progress. The API works end to end and is tested. The map UI comes next.
 
 ## Run it
@@ -59,6 +61,10 @@ Run the tests with `uv run pytest` in `backend`. They need no network or keys.
 | How far ahead a trip can start | 11 days, so the whole trip stays inside the 16-day forecast. |
 | Where trips can go | The 48 connected US states. |
 | Limits for load weight | Cargo only, 0-48,000 lb, based on the 80,000 lb US gross limit. Overweight permits are out of scope. |
+
+## Hosting
+
+Two Vercel projects from this repo. `backend` runs Django as a Python function. `frontend` is a static Vite build, and `frontend/vercel.json` forwards `/api/*` to the API project, so the browser only talks to one address and needs no CORS. The API project needs `DJANGO_SECRET_KEY` and `TOMTOM_API_KEY`. Django trusts Vercel's own addresses automatically.
 
 ## Outside services
 
