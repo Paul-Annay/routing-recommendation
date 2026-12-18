@@ -6,29 +6,21 @@ import {
   type GeoJSONSource,
   type MapLayerMouseEvent,
 } from 'maplibre-gl'
-import { RISK_COLOR, RISK_LEVELS } from '../trip/explain'
+import { color, motion, prefersReducedMotion } from '../../design/tokens/tokens'
+import { RISK_COLOR } from '../trip/explain'
 import { heatmapWeight, heatPoints, type HeatmapLayer } from '../trip/heatmap'
 import { buildTrack, type Track } from '../trip/track'
 import type { TripPlan } from '../trip/types'
 import { atlasStyle, BASEMAP_URL } from './basemap'
-import { checkpointPoints, planBounds, routeLines, truckPoints } from './features'
+import { checkpointPoints, endPoints, planBounds, routeLines, truckPoints } from './features'
 import { checkpointDetails } from './popup'
+import { casingGradient, riskGradient, riskStops } from './routeStyle'
 
 const CONTINENTAL_US: [number, number, number, number] = [-125, 24, -66, 50]
-const ROUTE_COLOR = '#1f3a5f'
-const OTHER_ROUTE_COLOR = '#8a96a3'
 const FONT = ['Noto Sans Bold']
-/** Room for the layer picker and legend above, and the slider below. */
-const FIT_PADDING = { top: 110, bottom: 150, left: 50, right: 60 }
-
-const riskColor: ExpressionSpecification = [
-  'match',
-  ['get', 'level'],
-  ...RISK_LEVELS.flatMap((level, i) => [i, RISK_COLOR[level]]),
-  RISK_COLOR.low,
-] as unknown as ExpressionSpecification
-
-const isSelected = (routeId: string): ExpressionSpecification => ['==', ['get', 'routeId'], routeId]
+/** The column and dock sit outside the map, so only the floating controls need room. */
+const FIT_PADDING = { left: 24, right: 64, top: 72, bottom: 24 }
+const EMPTY = { type: 'FeatureCollection' as const, features: [] }
 
 /**
  * Owns the MapLibre map. React hands it a trip once; the slider then calls setHour many times a
@@ -64,9 +56,14 @@ export class TripMapController {
     this.hour = 0
     this.source('routes').setData(routeLines(plan))
     this.source('checkpoints').setData(checkpointPoints(plan))
+    this.source('ends').setData(endPoints(plan))
     this.source('heat').setData(heatPoints(plan.forecast, this.heatLayer))
+    this.applySelection()
     this.applyHour()
-    this.map.fitBounds(planBounds(plan), { padding: FIT_PADDING, duration: 600 })
+    this.map.fitBounds(planBounds(plan), {
+      padding: FIT_PADDING,
+      duration: prefersReducedMotion() ? 0 : motion.camera,
+    })
   }
 
   setHour(hour: number): void {
@@ -83,15 +80,32 @@ export class TripMapController {
   async selectRoute(routeId: string): Promise<void> {
     this.selectedRouteId = routeId
     await this.ready
-    const selected = isSelected(routeId)
-    this.map.setPaintProperty('route-line', 'line-color', ['case', selected, ROUTE_COLOR, OTHER_ROUTE_COLOR])
-    this.map.setPaintProperty('route-line', 'line-width', ['case', selected, 6, 3.5])
-    this.map.setLayoutProperty('route-line', 'line-sort-key', ['case', selected, 1, 0])
-    this.map.setPaintProperty('trucks', 'circle-color', ['case', selected, ROUTE_COLOR, OTHER_ROUTE_COLOR])
+    this.applySelection()
   }
 
   destroy(): void {
     this.map.remove()
+  }
+
+  /** The chosen route is drawn in risk colours over an ink casing; the others are dashed ink. */
+  private applySelection(): void {
+    const route = this.plan?.routes.find((r) => r.id === this.selectedRouteId)
+    if (!route) return
+    this.source('selected').setData({
+      type: 'Feature',
+      geometry: { type: 'LineString', coordinates: route.path },
+      properties: {},
+    })
+    this.map.setPaintProperty('route-casing', 'line-gradient', casingGradient())
+    this.map.setPaintProperty('route-risk', 'line-gradient', riskGradient(riskStops(route)))
+    this.map.setFilter('route-alternates', ['!=', ['get', 'routeId'], route.id])
+
+    const onSelected: ExpressionSpecification = ['==', ['get', 'routeId'], route.id]
+    this.map.setPaintProperty('checkpoints', 'circle-radius', ['case', onSelected, 5, 3])
+    this.map.setPaintProperty('checkpoints', 'circle-stroke-width', ['case', onSelected, 2, 1.2])
+    this.map.setPaintProperty('checkpoints', 'circle-stroke-opacity', ['case', onSelected, 1, 0.6])
+    this.map.setLayoutProperty('checkpoints', 'circle-sort-key', ['case', onSelected, 1, 0])
+    this.map.setPaintProperty('trucks', 'circle-color', ['case', onSelected, color.accent, color.ink3])
   }
 
   private applyHour(): void {
@@ -104,10 +118,11 @@ export class TripMapController {
   }
 
   private addLayers(): void {
-    const empty = { type: 'FeatureCollection' as const, features: [] }
-    for (const id of ['heat', 'routes', 'checkpoints', 'trucks']) {
-      this.map.addSource(id, { type: 'geojson', data: empty })
+    for (const id of ['heat', 'routes', 'checkpoints', 'ends', 'trucks']) {
+      this.map.addSource(id, { type: 'geojson', data: EMPTY })
     }
+    // line-progress, which the risk gradient reads, needs line metrics.
+    this.map.addSource('selected', { type: 'geojson', data: EMPTY, lineMetrics: true })
     // Weather and routes go under the place names, so the names stay readable.
     const labels = this.map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id
 
@@ -123,46 +138,58 @@ export class TripMapController {
           'heatmap-color': [
             'interpolate', ['linear'], ['heatmap-density'],
             0, 'rgba(0,0,0,0)',
-            0.2, 'rgba(249,168,37,0.45)',
+            0.2, RISK_COLOR.moderate,
             0.45, RISK_COLOR.high,
             0.7, RISK_COLOR.severe,
             1, RISK_COLOR.no_travel,
           ],
-          'heatmap-opacity': 0.7,
+          'heatmap-opacity': 0.6,
         },
       },
       labels,
     )
     this.map.addLayer(
       {
-        id: 'route-casing',
+        id: 'route-alternates',
         type: 'line',
         source: 'routes',
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': '#ffffff', 'line-width': 9, 'line-opacity': 0.8 },
+        paint: { 'line-color': color.ink, 'line-opacity': 0.45, 'line-width': 2, 'line-dasharray': [3, 2.5] },
       },
       labels,
     )
-    this.map.addLayer(
-      {
-        id: 'route-line',
-        type: 'line',
-        source: 'routes',
-        layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': OTHER_ROUTE_COLOR, 'line-width': 3.5 },
-      },
-      labels,
-    )
+    for (const [id, width] of [['route-casing', 9], ['route-risk', 6]] as const) {
+      this.map.addLayer(
+        {
+          id,
+          type: 'line',
+          source: 'selected',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-width': width, 'line-gradient': casingGradient(0) },
+        },
+        labels,
+      )
+    }
     this.map.addLayer({
       id: 'checkpoints',
       type: 'circle',
       source: 'checkpoints',
-      layout: { 'circle-sort-key': ['get', 'level'] },
       paint: {
-        'circle-color': riskColor,
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 3, 8, 7],
-        'circle-stroke-color': '#ffffff',
-        'circle-stroke-width': 1.5,
+        'circle-color': color.panel,
+        'circle-radius': 3,
+        'circle-stroke-color': color.ink,
+        'circle-stroke-width': 1.2,
+      },
+    })
+    this.map.addLayer({
+      id: 'ends',
+      type: 'circle',
+      source: 'ends',
+      paint: {
+        'circle-radius': 6,
+        'circle-color': ['match', ['get', 'end'], 'origin', color.ink, color.panel],
+        'circle-stroke-color': color.ink,
+        'circle-stroke-width': ['match', ['get', 'end'], 'origin', 0, 2.5],
       },
     })
     this.map.addLayer({
@@ -170,10 +197,10 @@ export class TripMapController {
       type: 'circle',
       source: 'trucks',
       paint: {
-        'circle-color': OTHER_ROUTE_COLOR,
+        'circle-color': color.ink3,
         'circle-radius': 11,
-        'circle-stroke-color': '#ffffff',
-        'circle-stroke-width': 2.5,
+        'circle-stroke-color': color.panel,
+        'circle-stroke-width': 2,
         'circle-opacity': ['case', ['get', 'arrived'], 0.55, 1],
       },
     })
@@ -188,9 +215,9 @@ export class TripMapController {
         'text-allow-overlap': true,
         'text-ignore-placement': true,
       },
-      paint: { 'text-color': '#ffffff' },
+      paint: { 'text-color': color.onAccent },
     })
-    if (this.selectedRouteId) void this.selectRoute(this.selectedRouteId)
+    this.applySelection()
 
     this.map.on('click', 'checkpoints', (event) => this.showCheckpoint(event))
     this.map.on('mouseenter', 'checkpoints', () => (this.map.getCanvas().style.cursor = 'pointer'))

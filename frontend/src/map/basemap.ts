@@ -66,6 +66,7 @@ const BY_ID: Record<string, Restyle> = {
   label_state: label(color.ink3),
   airport: hidden,
   waterway_line_label: hidden,
+  road_shield_us: hidden,
 }
 
 /**
