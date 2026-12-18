@@ -3,11 +3,11 @@
 React + Django take-home assessment. The brief's priority is correctness and clarity over extra features.
 
 - `backend/`: Django REST Framework API. Follow the `django-api` skill in `.claude/skills/`.
-- `frontend/`: React, TypeScript, Vite, Material UI 9, MapLibre 6.
+- `frontend/`: React, TypeScript, Vite, CSS Modules, Zustand, MapLibre 6. The UI spec is `frontend/design/DESIGN.md`; every colour, font, shadow and timing comes from `frontend/design/tokens/tokens.css`. Risk colours are for weather data only, teal only for actions and selection.
 
 ## Checks before every commit
 - `backend/`: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
-- `frontend/`: `npm run lint`, `npm run build`
+- `frontend/`: `npm run lint`, `npm run build`, `npx vitest run`
 
 ## Rules
 - One piece of logic per commit. Setup and scaffolding get their own commits.

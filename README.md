@@ -4,7 +4,7 @@ Helps a truck driver pick the safest of three routes, using the forecast at the 
 
 **Live app:** https://routing-recommendation.vercel.app (API: https://routing-recommendation-api.vercel.app/api/places?q=denver)
 
-**Status:** in progress. The API and a working map UI are done and tested. Final visual design comes next.
+**Status:** feature complete. The API, the risk rules and the UI's calculations are covered by tests.
 
 ## Run it
 
@@ -25,7 +25,7 @@ npm run dev
 
 It works without any keys. Add a free [TomTom](https://developer.tomtom.com) key to `.env` as `TOMTOM_API_KEY` for trips over about 930 miles and more reliable alternatives.
 
-Run the tests with `uv run pytest` in `backend`. They need no network or keys.
+Run the tests with `uv run pytest` in `backend` and `npx vitest run` in `frontend`. They need no network or keys.
 
 ## API
 
@@ -62,6 +62,33 @@ Run the tests with `uv run pytest` in `backend`. They need no network or keys.
 | Where trips can go | The 48 connected US states. |
 | Limits for load weight | Cargo only, 0-48,000 lb, based on the 80,000 lb US gross limit. Overweight permits are out of scope. |
 
+## The interface
+
+The design, "Field Atlas", is specified in [`frontend/design/DESIGN.md`](frontend/design/DESIGN.md) with its tokens in [`frontend/design/tokens/`](frontend/design/tokens/). Colour carries meaning: the five risk colours appear only on weather data, and teal only on actions and the selection.
+
+- **Top bar:** the trip as one sentence ("Haul 42,000 lb from Denver to Salt Lake City, leaving Sun 6:00 AM") with every value editable in place.
+- **Verdict column:** the recommendation, the reason it won in one line, a ranking ladder that marks the rule that decided each comparison, and one row per route. A row opens that route's checkpoints, each with its reading and what set its level.
+- **Map:** the chosen route in risk colours over an ink casing, the others dashed. The Risk layer raises 3D weather blocks along the corridor; Wind, Rain and Snow show a heatmap. Trucks drive along every route as the playhead moves, with headlights at night.
+- **Timeline dock:** a 48-hour forecast ruler and one strip per route. Drag, click, use ← and →, or press Space to play. R replays the results arriving.
+- Hovering a route or checkpoint anywhere highlights it on the map, in the column and in the dock.
+
+Scrubbing never re-renders React per frame. The playhead hour lives in a Zustand store that the map and dock read directly; text readouts update at about 10 Hz.
+
+**Where the build departs from the design spec**
+
+| Spec | Built | Why |
+|---|---|---|
+| Weather blocks 8–12 km wide | 70% of the checkpoint interval (about 28 km at 25 mi) | At the zoom that fits a whole trip, 8–12 km blocks are a few pixels wide |
+| Fit padding 24/64/72/24 | 72 top, 72 right, 104 bottom, 32 left | Keeps routes clear of the layer switch, map controls and legend |
+| Ruler ticks like "Sun 6 AM" | The day is named at midnight ("Mon 12 AM") | Ticks fall on the forecast's local hours, which start at midnight |
+
+## Limitations
+
+- One request plans the whole trip, so loading shows what is being checked rather than real progress. If the weather service fails, the whole plan fails and offers Try again.
+- The departure picker offers days whose start is within the 48-hour slider; the API itself accepts up to 11 days.
+- Time zone names (MST, CST) come from each place's UTC offset, so they can be wrong near zone borders.
+- Map labels use the basemap's Noto Sans, not the design's Overpass.
+
 ## Hosting
 
 Two Vercel projects from this repo. `backend` runs Django as a Python function. `frontend` is a static Vite build, and `frontend/vercel.json` forwards `/api/*` to the API project, so the browser only talks to one address and needs no CORS. The API project needs `DJANGO_SECRET_KEY` and `TOMTOM_API_KEY`. Django trusts Vercel's own addresses automatically.
@@ -78,4 +105,4 @@ Two Vercel projects from this repo. `backend` runs Django as a Python function. 
 
 ## Use of AI
 
-This project is built with Claude Code. The author made the product decisions and reviews the code.
+This project is built with Claude Code (Anthropic). The author set the requirements, made the product and design decisions, and reviewed each commit; Claude wrote most of the code and tests under that direction. The visual design was produced with Claude from the author's brief.
