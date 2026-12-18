@@ -1,0 +1,108 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--fa-risk-outline);
+  border-radius: var(--fa-radius-xs);
+  font: 700 11px/1 var(--fa-font-sans);
+  white-space: nowrap;
+  transition: background var(--fa-dur-base) var(--fa-ease-out);
+}
+
+.bar {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid var(--fa-risk-outline);
+  border-radius: var(--fa-radius-xs);
+}
+
+.bar > span + span {
+  border-left: 1px solid var(--fa-risk-outline);
+}
+
+.shields {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fa-space-1);
+}
+
+.shield {
+  display: block;
+  filter: drop-shadow(0 1px 1px rgb(27 35 32 / 0.12));
+}
+
+.road {
+  padding: 1px 6px;
+  border: 1.5px solid var(--fa-ink);
+  border-radius: var(--fa-radius-sm);
+  background: var(--fa-panel);
+  font: 700 11px/16px var(--fa-font-sans);
+  color: var(--fa-ink);
+  white-space: nowrap;
+}
+
+.toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fa-space-2);
+  font: 400 13px/1 var(--fa-font-sans);
+  color: var(--fa-ink-2);
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.track {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--fa-rule);
+  transition: background var(--fa-dur-base) var(--fa-ease-out);
+}
+
+.track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--fa-on-accent);
+  box-shadow: var(--fa-shadow-sm);
+  transition: transform var(--fa-dur-base) var(--fa-ease-out);
+}
+
+.toggle input:checked + .track {
+  background: var(--fa-accent);
+}
+
+.toggle input:checked + .track::after {
+  transform: translateX(12px);
+}
+
+.toggle input:focus-visible + .track {
+  outline: 2px solid var(--fa-accent);
+  outline-offset: 2px;
+}
+
+.kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--fa-ink-3);
+  border-bottom-width: 2px;
+  border-radius: var(--fa-radius-sm);
+  background: var(--fa-panel);
+  font: 400 11px/16px var(--fa-font-mono);
+  color: var(--fa-ink);
+}
