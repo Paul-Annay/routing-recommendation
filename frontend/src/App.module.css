@@ -1,0 +1,71 @@
+/* The timeline editor: top bar, verdict column beside the map, timeline dock along the bottom. */
+.app {
+  display: grid;
+  grid-template-areas:
+    'top top'
+    'column map'
+    'dock dock';
+  grid-template-rows: var(--fa-topbar-h) minmax(0, 1fr) auto;
+  grid-template-columns: var(--fa-column-w) minmax(0, 1fr);
+  height: 100dvh;
+  min-height: 640px;
+  overflow: hidden;
+}
+
+.top {
+  grid-area: top;
+  position: relative;
+  z-index: 5;
+  background: var(--fa-panel);
+  border-bottom: 1px solid var(--fa-ink);
+}
+
+.column {
+  grid-area: column;
+  position: relative;
+  z-index: 3;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--fa-panel);
+  border-right: 1px solid var(--fa-rule);
+  box-shadow: var(--fa-shadow-column);
+}
+
+.map {
+  grid-area: map;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--fa-paper);
+}
+
+.dock {
+  grid-area: dock;
+  position: relative;
+  z-index: 4;
+  background: var(--fa-panel);
+  border-top: 1px solid var(--fa-ink);
+  box-shadow: var(--fa-shadow-dock);
+}
+
+/* Narrow screens: the column becomes a sheet under the map, with the dock above it. */
+@media (max-width: 1023px) {
+  .app {
+    grid-template-areas:
+      'top'
+      'map'
+      'dock'
+      'column';
+    grid-template-rows: auto minmax(280px, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .column {
+    max-height: 45dvh;
+    overflow-y: auto;
+    border-right: 0;
+    border-top: 1px solid var(--fa-rule);
+    box-shadow: var(--fa-shadow-dock);
+  }
+}
