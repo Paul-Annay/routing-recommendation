@@ -10,10 +10,10 @@ import { RISK_COLOR, RISK_LEVELS } from '../trip/explain'
 import { heatmapWeight, heatPoints, type HeatmapLayer } from '../trip/heatmap'
 import { buildTrack, type Track } from '../trip/track'
 import type { TripPlan } from '../trip/types'
+import { atlasStyle, BASEMAP_URL } from './basemap'
 import { checkpointPoints, planBounds, routeLines, truckPoints } from './features'
 import { checkpointDetails } from './popup'
 
-const BASEMAP_STYLE = 'https://tiles.openfreemap.org/styles/positron'
 const CONTINENTAL_US: [number, number, number, number] = [-125, 24, -66, 50]
 const ROUTE_COLOR = '#1f3a5f'
 const OTHER_ROUTE_COLOR = '#8a96a3'
@@ -47,9 +47,10 @@ export class TripMapController {
   constructor(container: HTMLElement) {
     this.map = new MapLibreMap({
       container,
-      style: BASEMAP_STYLE,
+      style: BASEMAP_URL,
+      transformStyle: (_previous, next) => atlasStyle(next),
       bounds: CONTINENTAL_US,
-      attributionControl: { customAttribution: 'Routes © TomTom · Weather © Open-Meteo' },
+      attributionControl: { customAttribution: `Routes © TomTom · Weather © Open-Meteo · Build ${__APP_VERSION__}` },
     })
     this.map.addControl(new NavigationControl({ showCompass: false }))
     this.ready = new Promise((resolve) => this.map.once('load', () => resolve()))
