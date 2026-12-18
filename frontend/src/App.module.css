@@ -56,14 +56,18 @@
       'map'
       'dock'
       'column';
-    grid-template-rows: auto minmax(280px, 1fr) auto auto;
+    grid-template-rows: auto minmax(320px, 55dvh) auto auto;
     grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .dock {
+    overflow-x: auto;
   }
 
   .column {
-    max-height: 45dvh;
-    overflow-y: auto;
     border-right: 0;
     border-top: 1px solid var(--fa-rule);
     box-shadow: var(--fa-shadow-dock);

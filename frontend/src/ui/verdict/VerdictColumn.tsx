@@ -4,6 +4,7 @@ import { cx } from '../cx'
 import { CompareView } from './CompareView'
 import { DetailView } from './DetailView'
 import { PlanView } from './PlanView'
+import { ErrorView, LoadingView } from './StatusViews'
 import css from './Verdict.module.css'
 
 interface VerdictColumnProps {
@@ -16,23 +17,25 @@ interface VerdictColumnProps {
   wentBack: boolean
   onOpenRoute: (routeId: string) => void
   onBack: () => void
+  onRetry: () => void
 }
 
 /** The column beside the map: plan a trip, compare its routes, or read one route's checkpoints. */
-export function VerdictColumn({ plan, loading, error, openRouteId, wentBack, onOpenRoute, onBack }: VerdictColumnProps) {
-  const view = !plan && !loading && !error ? 'plan' : 'other'
+export function VerdictColumn({ plan, loading, error, openRouteId, wentBack, onOpenRoute, onBack, onRetry }: VerdictColumnProps) {
   const openRoute = plan && openRouteId && plan.routes.some((r) => r.id === openRouteId) ? routeById(plan, openRouteId) : null
+  const view = error && !loading ? 'error' : !plan ? (loading ? 'loading' : 'plan') : openRoute ? `detail-${openRoute.id}` : 'compare'
   return (
     <div
-      key={openRoute ? `detail-${openRoute.id}` : view === 'plan' ? 'plan' : 'compare'}
+      key={view}
       className={cx(css.view, wentBack ? css.enterBack : css.enterForward)}
       style={{ opacity: loading && plan ? 0.5 : 1 }}
+      aria-busy={loading}
     >
       {view === 'plan' && <PlanView />}
-      {loading && !plan && <p className={css.body}>Finding truck routes and checking the weather…</p>}
-      {error && !loading && <p className={css.body}>{error.message}</p>}
-      {plan && openRoute && <DetailView route={openRoute} loadLb={plan.load_lb} onBack={onBack} />}
-      {plan && !openRoute && <CompareView plan={plan} onOpenRoute={onOpenRoute} />}
+      {view === 'loading' && <LoadingView />}
+      {view === 'error' && error && <ErrorView error={error} onRetry={onRetry} />}
+      {view === 'compare' && plan && <CompareView plan={plan} onOpenRoute={onOpenRoute} />}
+      {openRoute && plan && view !== 'error' && <DetailView route={openRoute} loadLb={plan.load_lb} onBack={onBack} />}
     </div>
   )
 }

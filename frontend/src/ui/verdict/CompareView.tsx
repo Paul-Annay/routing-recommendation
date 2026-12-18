@@ -3,6 +3,7 @@ import type { TripPlan } from '../../trip/types'
 import { driveDelta, headline, isCleared, rankedRoutes, reasonLine } from '../../trip/verdict'
 import { RankingLadder } from './RankingLadder'
 import { RouteRow } from './RouteRow'
+import { NoticesBanner } from './StatusViews'
 import css from './Verdict.module.css'
 
 interface CompareViewProps {
@@ -16,6 +17,7 @@ export function CompareView({ plan, onOpenRoute }: CompareViewProps) {
   const safe = plan.recommendation.route_id !== null
   return (
     <>
+      <NoticesBanner notices={plan.notices} />
       <div className={css.eyebrowRow}>
         <span className="fa-label">{safe ? 'Recommendation' : 'No safe route'}</span>
         {isCleared(plan) && <span className={css.stamp}>Route cleared</span>}
@@ -30,7 +32,7 @@ export function CompareView({ plan, onOpenRoute }: CompareViewProps) {
             key={route.id}
             route={route}
             best={safe && route.id === best.id}
-            delta={driveDelta(route, best)}
+            delta={!safe && i === 0 ? 'LEAST EXPOSURE' : driveDelta(route, best)}
             order={i}
             onOpen={() => onOpenRoute(route.id)}
           />

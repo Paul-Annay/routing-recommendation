@@ -339,3 +339,8 @@
   margin-left: -0.5px;
   background: var(--fa-accent);
 }
+
+/* Strips keep at least 280px; narrower screens scroll the dock sideways. */
+.dock {
+  min-width: calc(56px + 190px + 20px + 280px);
+}

@@ -298,3 +298,61 @@
   font-family: var(--fa-font-mono);
   color: var(--fa-ink-3);
 }
+
+/* States */
+.skeleton {
+  display: block;
+  height: 92px;
+  border: 1px solid var(--fa-rule);
+  border-radius: var(--fa-radius-sm);
+  background: var(--fa-panel-sunk);
+  animation: breathe 1.4s var(--fa-ease-in-out) infinite both;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.errorBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fa-space-1);
+  padding: 10px 12px;
+  border-radius: var(--fa-radius-sm);
+  background: var(--fa-panel-sunk);
+  box-shadow: inset 3px 0 0 var(--fa-ink);
+  font: var(--fa-text-small);
+  color: var(--fa-ink-2);
+}
+
+.notices p {
+  margin: 0;
+}
+
+.updating {
+  font: var(--fa-text-small);
+  color: var(--fa-ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* Below 1024px the column sits under the dock and the page scrolls. */
+@media (max-width: 1023px) {
+  .view {
+    position: static;
+    overflow: visible;
+  }
+}

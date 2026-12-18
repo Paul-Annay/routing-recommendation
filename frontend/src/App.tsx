@@ -37,7 +37,7 @@ export default function App() {
   const [column, setColumn] = useState<{ openRouteId: string | null; wentBack: boolean }>({ openRouteId: null, wentBack: false })
   const [heatLayer, setHeatLayer] = useState<HeatmapLayer>('risk')
   const controllerRef = useRef<TripMapController | null>(null)
-  const { data: plan, error, isFetching } = useTripPlan(trip)
+  const { data: plan, error, isFetching, refetch } = useTripPlan(trip)
 
   const selectedRouteId =
     plan && plan.routes.some((route) => route.id === column.openRouteId) ? column.openRouteId! : plan && topRoute(plan).id
@@ -69,6 +69,7 @@ export default function App() {
           wentBack={column.wentBack}
           onOpenRoute={(routeId) => setColumn({ openRouteId: routeId, wentBack: false })}
           onBack={() => setColumn({ openRouteId: null, wentBack: true })}
+          onRetry={() => void refetch()}
         />
       </aside>
       <section className={css.map} aria-label="Map">
