@@ -1,0 +1,33 @@
+.anchor {
+  position: relative;
+  display: inline-block;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + var(--fa-space-2));
+  left: calc(-1 * var(--fa-space-3));
+  z-index: 20;
+  min-width: 240px;
+  padding: var(--fa-space-3) var(--fa-space-4);
+  background: var(--fa-panel);
+  border: 1px solid var(--fa-rule);
+  border-radius: var(--fa-radius-md);
+  box-shadow: var(--fa-shadow-lg);
+  color: var(--fa-ink);
+  font: var(--fa-text-body);
+  white-space: normal;
+  animation: rise var(--fa-dur-slow) var(--fa-ease-out) both;
+}
+
+.end {
+  left: auto;
+  right: 0;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
