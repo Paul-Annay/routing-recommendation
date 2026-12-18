@@ -1,5 +1,4 @@
 import { getPosition, getTimes } from 'suncalc'
-import { RISK_LEVELS } from './explain'
 import { clockAt, hoursBetween, SLIDER_HOURS } from './time'
 import type { LonLat, PlaceForecast, PlannedRoute, RiskLevelName, TripPlan } from './types'
 
@@ -106,4 +105,36 @@ export function rulerTicks(departure: string): { hour: number; label: string }[]
   })
 }
 
-export const LEVEL_NAME = (level: number): RiskLevelName => RISK_LEVELS[Math.min(Math.max(Math.round(level), 0), 4)]
+
+export interface RouteStrip {
+  route: PlannedRoute
+  segments: StripSegment[]
+  /** Hours after departure of each checkpoint, for ticks and hover. */
+  hours: number[]
+}
+
+/** Everything the dock draws for one trip, worked out once per plan. Strips are best first. */
+export interface Timeline {
+  departure: string
+  corridor: number[]
+  tripHours: number
+  nights: NightBand[]
+  ticks: { hour: number; label: string }[]
+  strips: RouteStrip[]
+}
+
+export function buildTimeline(plan: TripPlan, ranked: PlannedRoute[]): Timeline {
+  const origin = plan.routes[0]?.path[0] ?? [0, 0]
+  return {
+    departure: plan.departure,
+    corridor: corridorRisk(plan.forecast),
+    tripHours: tripHours(plan),
+    nights: nightBands(plan.departure, origin),
+    ticks: rulerTicks(plan.departure),
+    strips: ranked.map((route) => ({
+      route,
+      segments: stripSegments(route, plan.departure),
+      hours: checkpointHours(route, plan.departure),
+    })),
+  }
+}

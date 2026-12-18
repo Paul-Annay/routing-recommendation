@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advanceHour, clampHour, clockAt, hoursBetween, utcOffsetMinutes } from './time'
+import { clampHour, clockAt, hoursBetween, utcOffsetMinutes } from './time'
 
 const DENVER_6AM = '2026-12-19T06:00:00-07:00'
 
@@ -41,10 +41,5 @@ describe('utcOffsetMinutes', () => {
 describe('slider limits', () => {
   it('keeps hours between departure and the last forecast hour', () => {
     expect([clampHour(-1), clampHour(12.5), clampHour(60)]).toEqual([0, 12.5, 48])
-  })
-
-  it('plays 4 hours a second and stops at the end', () => {
-    expect(advanceHour(10, 500)).toEqual({ hour: 12, ended: false })
-    expect(advanceHour(47, 1000)).toEqual({ hour: 48, ended: true })
   })
 })

@@ -33,12 +33,3 @@ export function utcOffsetMinutes(isoTime: string): number {
   return match[1] === '-' ? -minutes : minutes
 }
 
-/** Playback: 48 hours take 12 seconds. Returns the new hour and whether playback reached the end. */
-export function advanceHour(
-  hour: number,
-  elapsedMs: number,
-  hoursPerSecond = 4,
-): { hour: number; ended: boolean } {
-  const next = clampHour(hour + (elapsedMs / 1000) * hoursPerSecond)
-  return { hour: next, ended: next >= SLIDER_HOURS }
-}

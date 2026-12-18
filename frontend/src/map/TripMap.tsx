@@ -4,6 +4,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { HeatmapLayer } from '../trip/heatmap'
 import type { TripPlan } from '../trip/types'
+import { useAtlas } from '../state/atlas'
 import { CheckpointTip } from '../ui/map/CheckpointTip'
 import { TripMapController, type CheckpointHover } from './controller'
 
@@ -25,15 +26,22 @@ export function TripMap({ plan, heatLayer, selectedRouteId, controllerRef }: Tri
   useEffect(() => {
     const controller = new TripMapController(containerRef.current!)
     controller.onCheckpointHover = setHover
+    // The playhead hour changes every frame; the map follows it without React.
+    const unsubscribe = useAtlas.subscribe((state, previous) => {
+      if (state.hour !== previous.hour) controller.setHour(state.hour)
+    })
     controllerRef.current = controller
     return () => {
+      unsubscribe()
       controller.destroy()
       controllerRef.current = null
     }
   }, [controllerRef])
 
   useEffect(() => {
-    if (plan) void controllerRef.current?.showPlan(plan)
+    if (!plan) return
+    useAtlas.getState().reset()
+    void controllerRef.current?.showPlan(plan)
   }, [plan, controllerRef])
 
   useEffect(() => {

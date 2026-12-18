@@ -1,5 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
-import Box from '@mui/material/Box'
+import { useRef, useState } from 'react'
 import { ApiError, type TripRequest } from './api/client'
 import { useTripPlan } from './api/queries'
 import css from './App.module.css'
@@ -12,7 +11,7 @@ import { SentenceForm } from './ui/form/SentenceForm'
 import { LayerSwitch } from './ui/map/LayerSwitch'
 import { Legend } from './ui/map/Legend'
 import { MapControls } from './ui/map/MapControls'
-import { TimeSlider } from './ui/TimeSlider'
+import { Dock } from './ui/dock/Dock'
 import { VerdictColumn } from './ui/verdict/VerdictColumn'
 
 /** The sentence starts filled with a real trip, so planning one is a single click. */
@@ -42,7 +41,6 @@ export default function App() {
 
   const selectedRouteId =
     plan && plan.routes.some((route) => route.id === column.openRouteId) ? column.openRouteId! : plan && topRoute(plan).id
-  const onHour = useCallback((hour: number) => controllerRef.current?.setHour(hour), [])
   const fieldErrors = error instanceof ApiError ? error.fields : {}
   const originZone = plan
     ? { originLabel: trip!.origin.label, name: zoneName(plan.departure, plan.routes[0]?.checkpoints[0]?.position) }
@@ -81,9 +79,7 @@ export default function App() {
       </section>
       <footer className={css.dock}>
         {plan && (
-          <Box sx={{ px: 3.5, py: 1.5 }}>
-            <TimeSlider key={plan.departure + plan.routes.map((r) => r.id).join()} departure={plan.departure} onHour={onHour} />
-          </Box>
+<Dock plan={plan} />
         )}
       </footer>
     </div>

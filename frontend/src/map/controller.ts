@@ -10,8 +10,8 @@ import { casingGradient, riskGradient, riskStops } from './routeStyle'
 
 const CONTINENTAL_US: [number, number, number, number] = [-125, 24, -66, 50]
 const FONT = ['Noto Sans Bold']
-/** The column and dock sit outside the map, so only the floating controls need room. */
-const FIT_PADDING = { left: 24, right: 64, top: 72, bottom: 24 }
+/** The column and dock sit outside the map; the padding clears the layer switch, controls and legend. */
+const FIT_PADDING = { left: 32, right: 72, top: 72, bottom: 104 }
 const EMPTY = { type: 'FeatureCollection' as const, features: [] }
 const TILT_3D = 45
 
@@ -74,6 +74,8 @@ export class TripMapController {
   /** Frames every route of the trip, or the continental US before a trip is planned. */
   fit(): void {
     const bounds = this.plan ? planBounds(this.plan) : CONTINENTAL_US
+    // The dock appears with the first trip and shrinks the map; measure it before framing.
+    this.map.resize()
     this.map.fitBounds(bounds, { padding: FIT_PADDING, duration: cameraMs() })
   }
 
