@@ -14,7 +14,7 @@ import { HeatLayerPicker, RiskLegend } from './ui/MapOverlay'
 import { TimeSlider } from './ui/TimeSlider'
 import { VerdictColumn } from './ui/verdict/VerdictColumn'
 
-/** Opens on a real trip so the first screen is never an empty form. */
+/** The sentence starts filled with a real trip, so planning one is a single click. */
 function firstTrip(): TripRequest {
   const tomorrow = new Date()
   tomorrow.setDate(tomorrow.getDate() + 1)
@@ -31,7 +31,8 @@ function firstTrip(): TripRequest {
 const FIRST_TRIP = firstTrip()
 
 export default function App() {
-  const [trip, setTrip] = useState<TripRequest>(FIRST_TRIP)
+  // Nothing is planned until the driver asks, so opening the page costs the shared services nothing.
+  const [trip, setTrip] = useState<TripRequest | null>(null)
   /** The route whose checkpoints are open in the column; it is also the route drawn in risk colours. */
   const [column, setColumn] = useState<{ openRouteId: string | null; wentBack: boolean }>({ openRouteId: null, wentBack: false })
   const [heatLayer, setHeatLayer] = useState<HeatmapLayer>('risk')
@@ -43,7 +44,7 @@ export default function App() {
   const onHour = useCallback((hour: number) => controllerRef.current?.setHour(hour), [])
   const fieldErrors = error instanceof ApiError ? error.fields : {}
   const originZone = plan
-    ? { originLabel: trip.origin.label, name: zoneName(plan.departure, plan.routes[0]?.checkpoints[0]?.position) }
+    ? { originLabel: trip!.origin.label, name: zoneName(plan.departure, plan.routes[0]?.checkpoints[0]?.position) }
     : null
 
   return (
