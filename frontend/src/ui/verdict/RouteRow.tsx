@@ -36,7 +36,11 @@ export function RouteRow({ route, best, delta, order, onOpen }: RouteRowProps) {
       onFocus={() => setHoveredRoute(route.id)}
       onBlur={() => setHoveredRoute(null)}
       style={{ animationDelay: `calc(${order} * var(--fa-stagger))` }}
-      onClick={onOpen}
+      onClick={() => {
+        // The row unmounts as the detail view opens, so no mouseleave will clear the hover.
+        setHoveredRoute(null)
+        onOpen()
+      }}
       aria-label={`${route.name}${best ? ', best route' : ''}. Show checkpoints`}
     >
       <span className={css.rowTop}>
