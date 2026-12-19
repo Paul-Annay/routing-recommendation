@@ -93,16 +93,30 @@ export function isNight(bands: NightBand[], hour: number): boolean {
 }
 
 /** Ruler labels every 6 hours: the weekday on the first label of each day, as in "Sat 6 AM", "12 PM". */
-export function rulerTicks(departure: string): { hour: number; label: string }[] {
+export function rulerTicks(departure: string): RulerTick[] {
   let lastDay = ''
+  let lastNarrowDay = ''
   return Array.from({ length: SLIDER_HOURS / 6 + 1 }, (_, i) => {
     const hour = i * 6
     const [day, time, half] = clockAt(departure, hour).split(' ')
     const short = `${time.replace(':00', '')} ${half}`
     const label = day === lastDay ? short : `${day} ${short}`
     lastDay = day
-    return { hour, label }
+    if (i % 2 === 1) return { hour, label, narrowLabel: null }
+    const narrowLabel = day === lastNarrowDay ? short : `${day} ${short}`
+    lastNarrowDay = day
+    return { hour, label, narrowLabel }
   })
+}
+
+/**
+ * A ruler tick every 6 hours. On a narrow ruler only every 12th hour is labelled, with
+ * `narrowLabel` naming the day the first time it appears among those.
+ */
+export interface RulerTick {
+  hour: number
+  label: string
+  narrowLabel: string | null
 }
 
 
@@ -119,7 +133,7 @@ export interface Timeline {
   corridor: number[]
   tripHours: number
   nights: NightBand[]
-  ticks: { hour: number; label: string }[]
+  ticks: RulerTick[]
   strips: RouteStrip[]
 }
 

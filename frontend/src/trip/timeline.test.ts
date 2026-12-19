@@ -91,6 +91,13 @@ describe('rulerTicks', () => {
   it('labels every 6 hours and names the day when it changes', () => {
     const ticks = rulerTicks('2026-12-19T06:00:00-07:00')
     expect(ticks.slice(0, 5).map((t) => t.label)).toEqual(['Sat 6 AM', '12 PM', '6 PM', 'Sun 12 AM', '6 AM'])
-    expect(ticks[ticks.length - 1]).toEqual({ hour: 48, label: '6 AM' })
+    expect(ticks[ticks.length - 1]).toEqual({ hour: 48, label: '6 AM', narrowLabel: 'Mon 6 AM' })
+  })
+
+  it('labels every 12 hours on a narrow ruler, naming each day once', () => {
+    const ticks = rulerTicks('2026-12-19T06:00:00-07:00')
+    expect(ticks.map((t) => t.narrowLabel)).toEqual([
+      'Sat 6 AM', null, '6 PM', null, 'Sun 6 AM', null, '6 PM', null, 'Mon 6 AM',
+    ])
   })
 })

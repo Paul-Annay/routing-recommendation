@@ -37,8 +37,9 @@ export function ForecastRuler({ timeline, headRef, sliderRef }: ForecastRulerPro
       >
         <div className={css.ticks} aria-hidden>
           {timeline.ticks.map((tick) => (
-            <span key={tick.hour} style={{ left: pct(tick.hour) }}>
-              {tick.label}
+            <span key={tick.hour} className={tick.narrowLabel ? undefined : css.minorTick} style={{ left: pct(tick.hour) }}>
+              <span className={css.wideLabel}>{tick.label}</span>
+              {tick.narrowLabel && <span className={css.narrowLabel}>{tick.narrowLabel}</span>}
             </span>
           ))}
         </div>

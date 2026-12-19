@@ -64,6 +64,7 @@
 /* Forecast ruler */
 .ruler {
   position: relative;
+  container-type: inline-size;
   height: 56px;
   cursor: ew-resize;
   touch-action: none;
@@ -75,7 +76,7 @@
   height: 16px;
 }
 
-.ticks span,
+.ticks > span,
 .axis span {
   position: absolute;
   font: 400 11px/14px var(--fa-font-mono);
@@ -84,13 +85,29 @@
   transform: translateX(-50%);
 }
 
-.ticks span:first-child,
+.ticks > span:first-child,
 .axis span:first-child {
   transform: none;
 }
 
-.ticks span:last-child {
+.ticks > span:last-child {
   transform: translateX(-100%);
+}
+
+/* Below 640px six-hour labels collide, so only every 12th hour is labelled. */
+.narrowLabel {
+  display: none;
+}
+
+@container (max-width: 640px) {
+  .minorTick,
+  .wideLabel {
+    display: none;
+  }
+
+  .narrowLabel {
+    display: inline;
+  }
 }
 
 .bars {
