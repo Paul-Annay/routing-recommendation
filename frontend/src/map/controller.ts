@@ -15,6 +15,7 @@ const CONTINENTAL_US: [number, number, number, number] = [-125, 24, -66, 50]
 /** The column and dock sit outside the map; the padding clears the layer switch, controls and legend. */
 const FIT_PADDING = { left: 32, right: 72, top: 72, bottom: 104 }
 const EMPTY = { type: 'FeatureCollection' as const, features: [] }
+const SOURCES = ['blocks', 'heat', 'routes', 'checkpoints', 'ends', 'trucks'] as const
 const TILT_3D = 45
 
 /** A checkpoint under the pointer, and where it is on screen. */
@@ -126,6 +127,22 @@ export class TripMapController {
       this.wave = wave
       this.map.setPaintProperty('blocks', 'fill-extrusion-height', blockHeight(this.hour, wave))
     }
+  }
+
+  /** Takes the trip off the map, so a failed or cleared plan never leaves an earlier trip showing. */
+  async clearPlan(): Promise<void> {
+    await this.ready
+    if (!this.plan) return
+    cancelAnimationFrame(this.arrivalFrame)
+    this.plan = null
+    this.tracks = []
+    this.hoverCheckpoint(null)
+    this.hoverRoute(null)
+    this.map.removeFeatureState({ source: 'checkpoints' })
+    this.markedFid = null
+    for (const id of SOURCES) this.source(id).setData(EMPTY)
+    this.source('selected').setData(EMPTY)
+    this.map.setLayoutProperty('headlights', 'visibility', 'none')
   }
 
   /** Frames every route of the trip, or the continental US before a trip is planned. */
@@ -263,7 +280,7 @@ export class TripMapController {
   }
 
   private addLayers(): void {
-    for (const id of ['blocks', 'heat', 'routes', 'checkpoints', 'ends', 'trucks']) {
+    for (const id of SOURCES) {
       // Checkpoints keep their own ids, so one can be marked hovered with feature state.
       this.map.addSource(id, { type: 'geojson', data: EMPTY, ...(id === 'checkpoints' && { promoteId: 'fid' }) })
     }

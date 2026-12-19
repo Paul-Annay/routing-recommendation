@@ -55,7 +55,11 @@ export function TripMap({ plan, heatLayer, selectedRouteId, controllerRef }: Tri
   }, [controllerRef])
 
   useEffect(() => {
-    if (!plan) return
+    if (!plan) {
+      void controllerRef.current?.clearPlan()
+      if (nightRef.current) nightRef.current.style.opacity = '0'
+      return
+    }
     useAtlas.getState().reset()
     void controllerRef.current?.showPlan(plan)
 

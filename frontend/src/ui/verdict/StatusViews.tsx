@@ -26,7 +26,7 @@ const TITLES: Record<string, string> = {
   too_many_checkpoints: 'Too many checkpoints for one plan',
   service_unavailable: 'Couldn’t reach the routing or weather service',
   service_busy: 'The routing or weather service is busy',
-  offline: 'Can’t reach the server',
+  offline: 'Lost the connection',
   invalid_input: 'Check the trip details',
 }
 
