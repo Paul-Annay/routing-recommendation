@@ -8,7 +8,7 @@ import type { CheckpointRef } from '../state/atlas'
 import { atlasStyle, BASEMAP_URL } from './basemap'
 import { blockCells, blockColor, blockFilter, blockHeight } from './blocks'
 import { checkpointId, checkpointPoints, endPoints, planBounds, routeLines, truckPoints } from './features'
-import { headlightsIcon, ICON_PIXEL_RATIO, truckIcon } from './icons'
+import { destinationIcon, headlightsIcon, ICON_PIXEL_RATIO, truckIcon } from './icons'
 import { casingGradient, riskGradient, riskStops } from './routeStyle'
 
 const CONTINENTAL_US: [number, number, number, number] = [-125, 24, -66, 50]
@@ -236,7 +236,8 @@ export class TripMapController {
     this.map.setPaintProperty('checkpoints', 'circle-stroke-width', ['case', onSelected, 2, 1.2])
     this.map.setPaintProperty('checkpoints', 'circle-stroke-opacity', ['case', onSelected, 1, 0.6])
     this.map.setLayoutProperty('checkpoints', 'circle-sort-key', ['case', onSelected, 1, 0])
-    this.map.setPaintProperty('trucks', 'icon-color', ['case', onSelected, color.accent, color.ink2])
+    this.map.setLayoutProperty('trucks', 'icon-image', ['case', onSelected, 'truck-selected', 'truck'])
+    this.map.setLayoutProperty('trucks', 'symbol-sort-key', ['case', onSelected, 1, 0])
     this.applyEmphasis()
   }
 
@@ -289,7 +290,9 @@ export class TripMapController {
     // Weather and routes go under the place names, so the names stay readable.
     const labels = this.map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id
     this.map.setLight({ anchor: light.anchor, position: [...light.position], color: light.color, intensity: light.intensity })
-    this.map.addImage('truck', truckIcon(), { sdf: true, pixelRatio: ICON_PIXEL_RATIO })
+    this.map.addImage('truck', truckIcon(color.ink2), { pixelRatio: ICON_PIXEL_RATIO })
+    this.map.addImage('truck-selected', truckIcon(color.accent), { pixelRatio: ICON_PIXEL_RATIO })
+    this.map.addImage('destination', destinationIcon(), { pixelRatio: ICON_PIXEL_RATIO })
     this.map.addImage('headlights', headlightsIcon(), { pixelRatio: ICON_PIXEL_RATIO })
 
     this.map.addLayer(
@@ -376,11 +379,12 @@ export class TripMapController {
       id: 'ends',
       type: 'circle',
       source: 'ends',
+      filter: ['==', ['get', 'end'], 'origin'],
       paint: {
         'circle-radius': 6,
-        'circle-color': ['match', ['get', 'end'], 'origin', color.ink, color.panel],
-        'circle-stroke-color': color.ink,
-        'circle-stroke-width': ['match', ['get', 'end'], 'origin', 0, 2.5],
+        'circle-color': color.ink,
+        'circle-stroke-color': color.panel,
+        'circle-stroke-width': 2,
       },
     })
     const turned: SymbolLayerSpecification['layout'] = {
@@ -395,18 +399,27 @@ export class TripMapController {
       type: 'symbol',
       source: 'trucks',
       filter: ['!', ['get', 'arrived']],
-      layout: { ...turned, 'icon-image': 'headlights', 'icon-anchor': 'bottom', 'icon-offset': [0, -7], visibility: 'none' },
+      layout: { ...turned, 'icon-image': 'headlights', 'icon-anchor': 'bottom', 'icon-offset': [0, -15], visibility: 'none' },
     })
     this.map.addLayer({
       id: 'trucks',
       type: 'symbol',
       source: 'trucks',
-      layout: { ...turned, 'icon-image': 'truck' },
-      paint: {
-        'icon-color': color.ink2,
-        'icon-halo-color': color.panel,
-        'icon-halo-width': 1.5,
-        'icon-opacity': ['case', ['get', 'arrived'], 0.55, 1],
+      layout: { ...turned, 'icon-image': 'truck', 'icon-size': 0.75 },
+      paint: { 'icon-opacity': ['case', ['get', 'arrived'], 0.55, 1] },
+    })
+    // The destination stands upright on the map, above everything, even when the map is tilted.
+    this.map.addLayer({
+      id: 'destination',
+      type: 'symbol',
+      source: 'ends',
+      filter: ['==', ['get', 'end'], 'destination'],
+      layout: {
+        'icon-image': 'destination',
+        'icon-anchor': 'bottom',
+        'icon-pitch-alignment': 'viewport',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
       },
     })
     this.applySelection()
