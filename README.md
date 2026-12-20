@@ -4,6 +4,8 @@ Helps a truck driver pick the safest of three routes, using the forecast at the 
 
 **Live app:** https://routing-recommendation.vercel.app (API: https://routing-recommendation-api.vercel.app/api/places?q=denver)
 
+**Design:** [Field Atlas design](https://claude.ai/artifact/KuEAjTnxiyYcVpQyUKvkYk?sk=n1B1nRJMpSDxICWKBHdc0Q#page-dcb81aee8d83)
+
 **Status:** feature complete. The API, the risk rules and the UI's calculations are covered by tests.
 
 ## Run it
@@ -64,7 +66,7 @@ Run the tests with `uv run pytest` in `backend` and `npx vitest run` in `fronten
 
 ## The interface
 
-The design, "Field Atlas", is specified in [`frontend/design/DESIGN.md`](frontend/design/DESIGN.md) with its tokens in [`frontend/design/tokens/`](frontend/design/tokens/). Colour carries meaning: the five risk colours appear only on weather data, and teal only on actions and the selection.
+The design, "Field Atlas" ([view it](https://claude.ai/artifact/KuEAjTnxiyYcVpQyUKvkYk?sk=n1B1nRJMpSDxICWKBHdc0Q#page-dcb81aee8d83)), is specified in [`frontend/design/DESIGN.md`](frontend/design/DESIGN.md) with its tokens in [`frontend/design/tokens/`](frontend/design/tokens/). Colour carries meaning: the five risk colours appear only on weather data, and teal only on actions and the selection.
 
 - **Top bar:** the trip as one sentence ("Haul 42,000 lb from Denver to Salt Lake City, leaving Sun 6:00 AM") with every value editable in place.
 - **Verdict column:** the recommendation, the reason it won in one line, a ranking ladder that marks the rule that decided each comparison, and one row per route. A row opens that route's checkpoints, each with its reading and what set its level.
