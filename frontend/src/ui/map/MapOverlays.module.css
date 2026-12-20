@@ -154,3 +154,61 @@
     animation: none;
   }
 }
+
+/* Planning status, centred over the map */
+.status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--fa-ink);
+  border-radius: var(--fa-radius-sm);
+  background: var(--fa-panel);
+  box-shadow: var(--fa-shadow-lg);
+  font: var(--fa-text-body);
+  font-weight: 600;
+  color: var(--fa-ink);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  animation: status-in var(--fa-dur-slow) var(--fa-ease-out) both;
+  pointer-events: none;
+}
+
+.status > :first-child {
+  color: var(--fa-accent);
+}
+
+.statusTime {
+  min-width: 3ch;
+  font: var(--fa-text-data);
+  color: var(--fa-ink-3);
+  text-align: right;
+}
+
+@keyframes status-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px));
+  }
+}
+
+/* The map behind the status goes quiet, so the chip reads as the thing to watch. */
+.dimmed {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--fa-paper);
+  opacity: 0.45;
+  pointer-events: none;
+  animation: dim-in var(--fa-dur-slow) var(--fa-ease-out) both;
+}
+
+@keyframes dim-in {
+  from {
+    opacity: 0;
+  }
+}

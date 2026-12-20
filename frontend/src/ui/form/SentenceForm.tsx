@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import type { Place, TripRequest } from '../../api/client'
 import { checkTrip } from '../checkTrip'
 import { Button } from '../primitives/Button'
+import { Spinner } from '../primitives/Progress'
 import { Segmented } from '../primitives/Segmented'
 import { DeparturePicker } from './DeparturePicker'
 import { FieldError } from './FieldError'
@@ -82,7 +83,13 @@ export function SentenceForm({ initial, loading, serverErrors, originZone, onSub
           <FieldError id="spacing-error" message={shown.interval_miles} />
         </span>
         <Button type="submit" disabled={loading} aria-busy={loading}>
-          {loading ? 'Planning…' : 'Plan trip'}
+          {loading ? (
+            <>
+              <Spinner /> Planning…
+            </>
+          ) : (
+            'Plan trip'
+          )}
         </Button>
       </div>
     </form>

@@ -1,0 +1,53 @@
+.bar {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--fa-accent) 18%, transparent);
+}
+
+.runner {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  background: var(--fa-accent);
+  animation: run 1.1s var(--fa-ease-in-out) infinite;
+}
+
+@keyframes run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: turn 0.8s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runner {
+    width: 100%;
+    animation: none;
+    opacity: 0.6;
+  }
+
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}

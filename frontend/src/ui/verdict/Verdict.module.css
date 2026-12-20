@@ -310,17 +310,49 @@
 
 /* States */
 .skeleton {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   height: 92px;
+  padding: 12px;
   border: 1px solid var(--fa-rule);
   border-radius: var(--fa-radius-sm);
-  background: var(--fa-panel-sunk);
-  animation: breathe 1.4s var(--fa-ease-in-out) infinite both;
+  background: var(--fa-panel);
+  animation: breathe 1.2s var(--fa-ease-in-out) infinite both;
+}
+
+/* Placeholders shaped like a route row: shields, a data line, the miles bar. */
+.skeletonShields {
+  display: flex;
+  gap: 4px;
+}
+
+.skeletonShields i,
+.skeletonLine,
+.skeletonBar {
+  display: block;
+  border-radius: 2px;
+  background: var(--fa-rule);
+}
+
+.skeletonShields i {
+  width: 22px;
+  height: 22px;
+}
+
+.skeletonLine {
+  width: 62%;
+  height: 12px;
+}
+
+.skeletonBar {
+  height: 8px;
+  margin-top: auto;
 }
 
 @keyframes breathe {
   50% {
-    opacity: 0.5;
+    opacity: 0.35;
   }
 }
 

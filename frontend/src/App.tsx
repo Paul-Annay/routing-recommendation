@@ -11,6 +11,9 @@ import { SentenceForm } from './ui/form/SentenceForm'
 import { LayerSwitch } from './ui/map/LayerSwitch'
 import { Legend } from './ui/map/Legend'
 import { MapControls } from './ui/map/MapControls'
+import overlays from './ui/map/MapOverlays.module.css'
+import { MapStatus } from './ui/map/MapStatus'
+import { ProgressBar } from './ui/primitives/Progress'
 import { Dock } from './ui/dock/Dock'
 import { VerdictColumn } from './ui/verdict/VerdictColumn'
 
@@ -59,6 +62,7 @@ export default function App() {
             setTrip(next)
           }}
         />
+        {isFetching && <ProgressBar label="Planning the trip" />}
       </header>
       <aside className={css.column} aria-live="polite">
         <VerdictColumn
@@ -77,6 +81,12 @@ export default function App() {
         <LayerSwitch value={heatLayer} onChange={setHeatLayer} />
         <MapControls controllerRef={controllerRef} />
         <Legend layer={heatLayer} />
+        {isFetching && (
+          <>
+            <div className={overlays.dimmed} />
+            <MapStatus replanning={plan !== undefined} />
+          </>
+        )}
       </section>
       <footer className={css.dock}>
         {plan && (

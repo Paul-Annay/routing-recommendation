@@ -14,7 +14,15 @@ export function LoadingView() {
       </p>
       <div className={css.rows} aria-hidden>
         {[0, 1, 2].map((i) => (
-          <span key={i} className={css.skeleton} style={{ animationDelay: `calc(${i} * var(--fa-stagger))` }} />
+          <span key={i} className={css.skeleton} style={{ animationDelay: `${i * 180}ms` }}>
+            <span className={css.skeletonShields}>
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className={css.skeletonLine} />
+            <span className={css.skeletonBar} />
+          </span>
         ))}
       </div>
     </>
